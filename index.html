@@ -427,7 +427,7 @@
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('intention',this)"><span class="nav-icon">🕯️</span> Mass Intentions</div>
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('announcement',this)"><span class="nav-icon">📢</span> Post Announcement</div>
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('poll',this)"><span class="nav-icon">📊</span> Parish Voice Poll</div>
-        <div class="nav-item staff-only" onclick="showPage('parish-development',this);loadDevelopmentItems()"><span class="nav-icon">🖼️</span> Development Items</div>
+        <div class="nav-item staff-only" onclick="showPage('parish-development',this);loadDevelopmentItems();loadParishDevWebsiteText()"><span class="nav-icon">🖼️</span> Development Items</div>
         <div class="nav-item staff-only" onclick="showPage('around-parish',this);loadAroundParish()"><span class="nav-icon">📸</span> Around the Parish</div>
       </div>
 
@@ -498,7 +498,6 @@
         <div class="nav-item staff-only" onclick="showPage('hero-media',this);loadHeroMedia()"><span class="nav-icon">🌅</span> Hero</div>
         <div class="nav-item staff-only" onclick="showPage('welcome-media',this);loadWelcomeMedia()"><span class="nav-icon">👋</span> Welcome</div>
         <div class="nav-item staff-only" onclick="showPage('gallery',this);loadGallery()"><span class="nav-icon">🖼️</span> Homepage Gallery</div>
-        <div class="nav-item staff-only" onclick="showPage('parish-dev-media',this);loadParishDevMedia()"><span class="nav-icon">🏗️</span> Parish Development</div>
         <div class="nav-item staff-only" onclick="showPage('bulletin-images',this);loadBulletinImages()"><span class="nav-icon">🗞️</span> Bulletin Images</div>
         <div class="nav-item staff-only" onclick="showPage('ministry-booklet',this);loadMinistryBooklet()"><span class="nav-icon">📖</span> Ministry Booklet</div>
         <div class="nav-item staff-only" onclick="showPage('sacraments',this);loadSacraments()"><span class="nav-icon">✝️</span> Sacraments</div>
@@ -1081,7 +1080,7 @@
       <div class="page" id="page-parish-development">
         <div class="card">
           <div class="card-title" id="dev-form-title">🖼️ Add New Opportunity</div>
-          <div class="info-box">Big-ticket parish development items (paintings, statues, stained glass, etc.) shown to parishioners as giving opportunities.</div>
+          <div class="info-box">Big-ticket parish development items (paintings, statues, stained glass, etc.) shown to parishioners as giving opportunities. <strong>This one list feeds both the app and the website</strong> — mark a photo funded here and it updates in both places. When every photo is funded, the website switches to the thank-you panel on its own.</div>
           <div class="form-group"><label class="form-label">Title *</label><input type="text" class="form-input" id="dev-title" placeholder="e.g. Vestibule Paintings" /></div>
           <div class="form-group"><label class="form-label">Category</label><input type="text" class="form-input" id="dev-category" placeholder="e.g. Paintings, Statues, Stained Glass" /></div>
           <div class="form-group"><label class="form-label">Description *</label><textarea class="form-textarea large" id="dev-description" placeholder="Describe the item, its purpose, and placement..."></textarea></div>
@@ -1116,11 +1115,24 @@
           <div class="btn-row sticky-save">
             <button class="btn btn-primary" id="dev-save-btn" onclick="saveDevelopmentItem()">Add Opportunity</button>
             <button class="btn btn-outline" onclick="resetDevForm()">Clear / New</button>
+            <span class="owner-admin-only" style="display:none;"><button class="btn btn-danger" id="dev-delete-btn" style="display:none;" onclick="deleteDevItem(devEditingId)">Delete this item</button></span>
           </div>
         </div>
         <div class="card" style="margin-top:16px;">
           <div class="card-title">📋 All Opportunities</div>
           <div id="dev-items-list"><div style="color:var(--dusty-rose);font-size:14px;">Loading...</div></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">🌐 Website section text</div>
+          <div class="info-box">The heading above the photos on the website homepage ("Parish Development"). The photos themselves come from the list above.</div>
+          <div class="form-group"><label class="form-label">Show on the website</label>
+            <select class="form-select" id="pdw-status"><option value="active">Show</option><option value="hidden">Hide the whole section</option></select></div>
+          <div class="form-group"><label class="form-label">Small heading (eyebrow)</label><input type="text" class="form-input" id="pdw-eyebrow" /></div>
+          <div class="form-group"><label class="form-label">Title</label><input type="text" class="form-input" id="pdw-title" /></div>
+          <div class="form-group"><label class="form-label">Paragraph</label><textarea class="form-textarea" id="pdw-body" rows="3"></textarea></div>
+          <div class="form-group"><label class="form-label">When everything is funded — title</label><input type="text" class="form-input" id="pdw-funded-title" placeholder="e.g. Funded! Thank You." /></div>
+          <div class="form-group"><label class="form-label">When everything is funded — message</label><textarea class="form-textarea" id="pdw-funded-body" rows="3" placeholder="e.g. This project has been fully funded thanks to the generosity of our parish family."></textarea></div>
+          <div class="btn-row"><button class="btn btn-primary" onclick="saveParishDevWebsiteText()">Save website text</button></div>
         </div>
       </div>
       <!-- FORMS & REGISTRATION SIGN-UPS -->
@@ -1558,63 +1570,6 @@
           </div>
           <div style="font-size:12px;color:var(--dusty-rose);margin-top:6px;">Saves the heading, text and photos that are live right now. It doesn't change what is showing.</div>
           <div id="around-parish-past-list" style="margin-top:20px;"></div>
-        </div>
-      </div>
-      <div class="page" id="page-parish-dev-media">
-        <div class="card">
-          <div class="card-title">👁️ Live Preview</div>
-          <div class="info-box">This mirrors how the section looks on the homepage right now, including anything you haven't saved yet. Click a thumbnail to preview the swap.</div>
-          <div id="parish-dev-media-preview" style="background:var(--linen);padding:40px;border-radius:8px;"></div>
-        </div>
-        <div class="card">
-          <div class="card-title">🏗️ Parish Development</div>
-          <div class="info-box">This section appears on the website homepage, after Around the Parish. Add as many or as few photos as you need — the mockup usually works best as the first one, since that's the main image visitors see first.</div>
-          <div class="form-group">
-            <label class="form-label">Section Status</label>
-            <select class="form-select" id="parish-dev-status" onchange="renderParishDevMediaPreview()">
-              <option value="active">Active — show the gallery</option>
-              <option value="funded">Funded — show thank-you message instead</option>
-              <option value="hidden">Hidden — don't show this section at all</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Eyebrow (small text above heading)</label>
-            <input type="text" class="form-input" id="parish-dev-text-eyebrow" placeholder="e.g. GIVING OPPORTUNITIES" oninput="renderParishDevMediaPreview()" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Heading</label>
-            <textarea class="form-input" id="parish-dev-text-title" rows="2" placeholder="e.g. Parish Development" oninput="renderParishDevMediaPreview()"></textarea>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Body paragraph</label>
-            <textarea class="form-input" id="parish-dev-text-body" rows="3" placeholder="What is this project?" oninput="renderParishDevMediaPreview()"></textarea>
-          </div>
-          <div id="parish-dev-funded-fields" style="display:none;">
-            <div class="form-group">
-              <label class="form-label">Funded Title</label>
-              <input type="text" class="form-input" id="parish-dev-funded-title" placeholder="e.g. Funded! Thank You." oninput="renderParishDevMediaPreview()" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Funded Body</label>
-              <textarea class="form-input" id="parish-dev-funded-body" rows="3" placeholder="e.g. This project has been fully funded thanks to..." oninput="renderParishDevMediaPreview()"></textarea>
-            </div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="saveParishDevMediaText()">Save Text</button>
-          </div>
-          <div class="post-success" id="parish-dev-media-text-success">✓ Text saved.</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Photos</div>
-          <div class="info-box">Photos save immediately. Reorder with the arrows — the first photo is the main image.</div>
-          <div id="parish-dev-media-photos"></div>
-          <div class="drop-zone" style="margin-top:12px;padding:20px;border:2px dashed var(--linen);border-radius:10px;text-align:center;" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDropUpload(event, handleParishDevMediaAddPhoto)">
-            <div style="font-size:13px;color:var(--dusty-rose);margin-bottom:10px;">Drag &amp; drop an image here, or</div>
-            <label class="btn btn-primary" style="cursor:pointer;">
-              Add Photo
-              <input type="file" accept="image/*" style="display:none;" onchange="handleParishDevMediaAddPhoto(this)" />
-            </label>
-          </div>
         </div>
       </div>
       <div class="page" id="page-bulletin-images">
@@ -10089,6 +10044,7 @@
     renderExistingMockup();
     document.getElementById('dev-form-title').textContent = '🖼️ Add New Opportunity';
     document.getElementById('dev-save-btn').textContent = 'Add Opportunity';
+    const delBtn = document.getElementById('dev-delete-btn'); if (delBtn) delBtn.style.display = 'none';
   }
 
   async function saveDevelopmentItem() {
@@ -10172,6 +10128,7 @@
     renderExistingMockup();
     document.getElementById('dev-form-title').textContent = '🖼️ Edit Opportunity';
     document.getElementById('dev-save-btn').textContent = 'Save Changes';
+    const delBtn = document.getElementById('dev-delete-btn'); if (delBtn) delBtn.style.display = '';
     window.scrollTo(0,0);
   }
 
@@ -10207,6 +10164,7 @@
     try {
       await fs_delete('developmentOpportunities/' + id);
       showToast('Deleted.', 'success');
+      resetDevForm();
       loadDevelopmentItems();
     } catch (e) { showToast('Error deleting: ' + e.message, 'error'); }
   }
@@ -10253,7 +10211,6 @@
           (item.status === 'open'
             ? '<button onclick=\'markDevFunded("' + id + '")\' style="background:none;border:1px solid #2E7D32;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:#2E7D32;">Mark Funded</button>'
             : '<button onclick=\'markDevOpen("' + id + '")\' style="background:none;border:1px solid var(--linen);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--soil);">Reopen</button>') +
-          '<button onclick=\'deleteDevItem("' + id + '")\' style="background:none;border:1px solid #CC3333;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:#CC3333;">Delete</button>' +
           '</div></div>';
       }).join('');
     } catch (e) { showToast('Error loading opportunities.', 'error'); }
@@ -13540,7 +13497,37 @@
       showToast('Deleted.', 'success');
     } catch (e) { showToast('Error deleting.', 'error'); }
   }
-  // ── PARISH DEVELOPMENT MEDIA ── (fluid photo array, not fixed slots)
+  // Website "Parish Development" section text + show/hide. The photos on the website
+  // now come straight from developmentOpportunities (the list on this page), so only
+  // the heading text lives here. fs_patch touches just these fields and leaves anything
+  // else in siteContent/parishDevelopment alone.
+  async function loadParishDevWebsiteText() {
+    try {
+      const res = await fs_get('siteContent/parishDevelopment');
+      const f = res.fields || {};
+      const v = function (k) { return (f[k] && f[k].stringValue) || ''; };
+      document.getElementById('pdw-status').value = v('status') === 'hidden' ? 'hidden' : 'active';
+      document.getElementById('pdw-eyebrow').value = v('textEyebrow');
+      document.getElementById('pdw-title').value = v('textTitle');
+      document.getElementById('pdw-body').value = v('textBody');
+      document.getElementById('pdw-funded-title').value = v('fundedTitle');
+      document.getElementById('pdw-funded-body').value = v('fundedBody');
+    } catch (e) { /* leave the boxes empty */ }
+  }
+  async function saveParishDevWebsiteText() {
+    try {
+      await fs_patch_strict('siteContent/parishDevelopment', {
+        status: { stringValue: document.getElementById('pdw-status').value },
+        textEyebrow: { stringValue: document.getElementById('pdw-eyebrow').value.trim() },
+        textTitle: { stringValue: document.getElementById('pdw-title').value.trim() },
+        textBody: { stringValue: document.getElementById('pdw-body').value.trim() },
+        fundedTitle: { stringValue: document.getElementById('pdw-funded-title').value.trim() },
+        fundedBody: { stringValue: document.getElementById('pdw-funded-body').value.trim() },
+      });
+      showToast('Website text saved.', 'success');
+    } catch (e) { showToast('Could not save: ' + (e.message || 'error'), 'error'); }
+  }
+  // ── PARISH DEVELOPMENT MEDIA ── (old website gallery editor; its page was retired, the website now reads Development Items)
   let parishDevMediaData = { photos: [] };
   let parishDevPreviewIdx = 0;
   async function loadParishDevMedia() {
