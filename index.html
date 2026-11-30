@@ -6541,6 +6541,14 @@
         '<div class="m-col-label">' + (ago === 0 ? 'This wk' : ago + 'w ago') + '</div></div>';
     }).join('') + '</div>';
   }
+  async function saveAppGoal() {
+    const el = document.getElementById('app-goal-input'), st = document.getElementById('app-goal-status');
+    const n = parseInt(el.value, 10);
+    if (!(n > 0)) { st.textContent = 'Enter a number above 0'; return; }
+    try { await fs_patch_strict('siteContent/appGoals', { activeDevicesGoal: { integerValue: String(n) } }); st.textContent = 'Saved. The app picks it up next time the dashboard opens.'; }
+    catch (e) { st.textContent = 'Could not save: ' + e.message; }
+  }
+
   function renderMetrics(d) {
     const f = d.families, dv = d.devices, en = d.engagement, ch = d.chat, q = d.queues || {};
     const upd = document.getElementById('metrics-updated');
@@ -6677,6 +6685,38 @@
     }
     html += '<div style="font-size:12px;color:var(--dusty-rose);margin:4px 4px 24px;line-height:1.6;">Devices counts phones registered for notifications; a device is "active" if the app was opened in that window. A reinstalled phone can briefly count twice.</div>';
     document.getElementById('metrics-body').innerHTML = html;
+    // Goal and growth: the app's Me-tab dashboard reads the goal from here; the chart reads the daily snapshots.
+    (async function() {
+      try {
+        const body = document.getElementById('metrics-body');
+        const gd = await fs_get_doc('siteContent/appGoals');
+        const goal = parseInt(gf(gd, 'activeDevicesGoal'), 10) || 350;
+        const sn = await fs_get('appMetricsDaily');
+        const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, nw: Number(gf(x, 'newWeek')) || 0 }; })
+          .filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; }).slice(-60);
+        let chart = '<div class="info-box">History starts the day after the daily snapshot function is deployed (it saves one row each night). Check back tomorrow.</div>';
+        if (rows.length) {
+          const W = 640, H = 180, pad = 28;
+          const top = Math.max(goal, Math.max.apply(null, rows.map(function(r) { return r.a30; }))) * 1.1;
+          const x = function(i) { return pad + (rows.length === 1 ? (W - 2 * pad) / 2 : i * (W - 2 * pad) / (rows.length - 1)); };
+          const y = function(v) { return H - pad - (v / top) * (H - 2 * pad); };
+          const line = function(key, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + rows.map(function(r, i) { return x(i).toFixed(1) + ',' + y(r[key]).toFixed(1); }).join(' ') + '"/>'; };
+          const last = rows[rows.length - 1];
+          chart = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-width:720px;">' +
+            '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + y(goal).toFixed(1) + '" y2="' + y(goal).toFixed(1) + '" stroke="#C9A84C" stroke-dasharray="5 4"/>' +
+            '<text x="' + (W - pad) + '" y="' + (y(goal) - 5).toFixed(1) + '" text-anchor="end" font-size="11" fill="#8B6914">Goal ' + goal + '</text>' +
+            line('a30', '#5C1A2E') + line('a7', '#C17A8A') +
+            '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + rows[0].date + '</text>' +
+            '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">' + last.date + '</text></svg>' +
+            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active, 7 days (now ' + last.a7 + ') &nbsp; New devices this week: ' + last.nw + '</div>';
+        }
+        const card = '<div class="card"><div class="card-title">App goal and growth</div>' +
+          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: active devices (30 days)</label>' +
+          '<input type="number" min="1" class="form-input" id="app-goal-input" value="' + goal + '" style="max-width:110px;" />' +
+          '<button class="btn btn-primary" onclick="saveAppGoal()">Save goal</button><span id="app-goal-status" style="font-size:13px;color:var(--dusty-rose);"></span></div>' + chart + '</div>';
+        body.insertAdjacentHTML('afterbegin', card);
+      } catch (e) { /* the chart is optional; the rest of Metrics still shows */ }
+    })();
     (async function() {
       try {
         const res = await fs_get('advertisers');
