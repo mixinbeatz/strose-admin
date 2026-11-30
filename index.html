@@ -6543,6 +6543,31 @@
   }
   // ── METRICS (owner/admin) ──
   function metricNum(v) { return (v === null || v === undefined || isNaN(Number(v))) ? '\u2014' : Number(v).toLocaleString(); }
+  // Versions grouped by number (newest first), iPhone and Android stacked, with an "up to date" summary.
+  function versionChart(rows) {
+    if (!rows || !rows.length) return '<div style="color:var(--dusty-rose);font-size:14px;">Nothing yet.</div>';
+    const by = {};
+    rows.forEach(function(r) {
+      const parts = String(r.name).split(' '); const plat = (parts.shift() || '').toLowerCase(); const ver = parts.join(' ') || 'unknown';
+      (by[ver] = by[ver] || { ver: ver, ios: 0, android: 0, other: 0 });
+      if (plat === 'ios') by[ver].ios += r.count; else if (plat === 'android') by[ver].android += r.count; else by[ver].other += r.count;
+    });
+    const key = function(v) { return v.split('.').map(function(n) { return String(parseInt(n, 10) || 0).padStart(4, '0'); }).join('.'); };
+    const list = Object.keys(by).map(function(k) { const o = by[k]; o.total = o.ios + o.android + o.other; return o; }).sort(function(a, b) { return key(b.ver) < key(a.ver) ? -1 : 1; });
+    const total = list.reduce(function(a, o) { return a + o.total; }, 0) || 1;
+    const max = Math.max.apply(null, list.map(function(o) { return o.total; })) || 1;
+    const newest = list[0].ver;
+    const recent = list.slice(0, 2).reduce(function(a, o) { return a + o.total; }, 0);
+    const summary = '<div style="font-size:14px;margin-bottom:12px;"><b>' + Math.round(100 * list[0].total / total) + '%</b> on the newest (' + escHtml(newest) + ') &middot; <b>' + Math.round(100 * recent / total) + '%</b> on the newest two &middot; <b>' + Math.round(100 * (total - recent) / total) + '%</b> on something older &middot; ' + total + ' users counted</div>';
+    return summary + '<div class="m-bars">' + list.map(function(o) {
+      const w = function(n) { return (n / max * 100).toFixed(1) + '%'; };
+      return '<div class="m-bar-row"><div class="m-bar-label">' + escHtml(o.ver) + '</div><div class="m-bar-track" style="display:flex;">' +
+        '<div title="iPhone ' + o.ios + '" style="width:' + w(o.ios) + ';background:var(--burgundy);height:100%;"></div>' +
+        '<div title="Android ' + o.android + '" style="width:' + w(o.android) + ';background:var(--dusty-rose);height:100%;"></div>' +
+        (o.other ? '<div title="Other ' + o.other + '" style="width:' + w(o.other) + ';background:#bbb;height:100%;"></div>' : '') +
+        '</div><div class="m-bar-val">' + o.total + '</div></div>';
+    }).join('') + '</div><div style="font-size:12px;color:var(--dusty-rose);margin-top:8px;"><span style="color:#5C1A2E;">&#9632;</span> iPhone &nbsp; <span style="color:#C17A8A;">&#9632;</span> Android</div>';
+  }
   function metricBars(rows) {
     if (!rows || !rows.length) return '<div style="color:var(--dusty-rose);font-size:14px;">Nothing yet.</div>';
     const max = Math.max.apply(null, rows.map(function(r) { return r.count; })) || 1;
@@ -6588,7 +6613,8 @@
     const advWeb = (wbAdv && wbAdv.pages ? wbAdv.pages : []).reduce(function(a, r) { var n = String(r.name || ''); if (/advertisers\.html$|\/advertisers\/?$/.test(n)) a.dir += r.count; else if (/advertise\.html$/.test(n)) a.inq += r.count; return a; }, { dir: 0, inq: 0 });
     let html = '';
     html += '<div class="stats-row">' +
-      stat('Active devices, 30 days', dv ? metricNum(dv.active30) : '—', dv ? 'iOS ' + metricNum(dv.active30Ios) + ' · Android ' + metricNum(dv.active30Android) : '') +
+      stat('Active users, 30 days', d.usage ? metricNum(d.usage.users30) : '—', d.usage && d.usage.users30 ? 'Google Analytics: everyone who opened the app, incl. notifications off' : '') +
+      stat('With notifications on, 30 days', dv ? metricNum(dv.active30) : '—', (dv ? 'iOS ' + metricNum(dv.active30Ios) + ' · Android ' + metricNum(dv.active30Android) : '') + (d.usage && dv && d.usage.users30 ? ' · ' + Math.round(100 * dv.active30 / d.usage.users30) + '% of users' : '')) +
       stat('Active devices, 7 days', dv ? metricNum(dv.active7) : '—', dv ? metricNum(dv.total) + ' registered in total' : '') +
       stat('Parish Family members', f ? metricNum(f.approved) : '—', f ? metricNum(f.pending) + ' waiting for approval' : '') +
       stat('Sign-ups, last 30 days', f ? metricNum(f.signups30) : '—', f ? metricNum(f.signups7) + ' in the last 7 days' : '') +
@@ -6644,11 +6670,22 @@
         stat('New users, 30 days', metricNum(us.newUsers30), 'First time seen in the last 30 days') +
         stat('Opens (sessions), 30 days', metricNum(us.sessions30), perUser + ' opens per active user') +
         '</div>';
+      const DAY_MARKERS = { '20261121': 'Launch + Flocknote' };
+      const avg7 = dly.map(function(x, i) { const sl = dly.slice(Math.max(0, i - 6), i + 1); return sl.reduce(function(a, r) { return a + r.count; }, 0) / sl.length; });
+      const chartH = 110;
       html += '<div class="card"><div class="card-title">Active users per day (last 28 days)</div>' +
-        '<div class="info-box" style="margin-bottom:12px;">Different devices that used the app each day. This counts people (devices), not opens. Spikes usually line up with something you sent out.</div>' +
-        '<div style="display:flex;align-items:flex-end;gap:3px;height:110px;">' +
-        dly.map(function(x) { return '<div title="' + dFmt(x.date) + ': ' + x.count + '" style="flex:1;background:var(--burgundy);opacity:.85;border-radius:3px 3px 0 0;height:' + Math.max(2, Math.round(x.count / dMax * 100)) + '%;"></div>'; }).join('') +
-        '</div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dusty-rose);margin-top:4px;"><span>' + (dly[0] ? dFmt(dly[0].date) : '') + '</span><span>' + (todayRow ? dFmt(todayRow.date) : '') + '</span></div></div>';
+        '<div class="info-box" style="margin-bottom:12px;">Different devices that used the app each day (everyone who opened it, not just people with notifications on). The gold line is the 7-day average. The lighter last bar is today so far, and Analytics can lag a few hours.</div>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<div style="display:flex;flex-direction:column;justify-content:space-between;height:' + chartH + 'px;font-size:11px;color:var(--dusty-rose);text-align:right;min-width:26px;"><span>' + dMax + '</span><span>' + Math.round(dMax / 2) + '</span><span>0</span></div>' +
+        '<div style="flex:1;position:relative;"><div style="display:flex;align-items:flex-end;gap:3px;height:' + chartH + 'px;">' +
+        dly.map(function(x, i) {
+          const last = i === dly.length - 1; const mk = DAY_MARKERS[x.date];
+          return '<div title="' + dFmt(x.date) + ': ' + x.count + ' users (7-day avg ' + Math.round(avg7[i]) + ')' + (mk ? ' - ' + mk : '') + '" style="flex:1;position:relative;background:var(--burgundy);opacity:' + (last ? .45 : .85) + ';border-radius:3px 3px 0 0;height:' + Math.max(2, Math.round(x.count / dMax * 100)) + '%;">' +
+            (mk ? '<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:#8B6914;white-space:nowrap;padding-bottom:2px;">&#9660; ' + escHtml(mk) + '</div>' : '') + '</div>';
+        }).join('') + '</div>' +
+        '<svg viewBox="0 0 ' + dly.length + ' 100" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:' + chartH + 'px;pointer-events:none;"><polyline fill="none" stroke="#C9A84C" stroke-width="1.6" vector-effect="non-scaling-stroke" points="' + avg7.map(function(v, i) { return (i + .5).toFixed(2) + ',' + (100 - v / dMax * 100).toFixed(1); }).join(' ') + '"/></svg>' +
+        '</div></div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dusty-rose);margin:4px 0 0 32px;"><span>' + (dly[0] ? dFmt(dly[0].date) : '') + '</span><span>' + (dly.length ? dFmt(dly[dly.length - 1].date) : '') + '</span></div></div>';
       html += '<div class="m-grid2">' +
         '<div class="card"><div class="card-title">Where people are (30 days)</div><div class="info-box" style="margin-bottom:12px;">Active users by phone type.</div>' +
           metricBars((us.platforms || []).map(function(r) { return { name: platLabel(r.name), count: r.count }; })) + '</div>' +
@@ -6657,7 +6694,7 @@
       html += '<div class="card"><div class="card-title">Countries (30 days)</div><div class="info-box" style="margin-bottom:12px;">Where active users appear to be, from their connection. One-off visits from other countries are usually VPNs, travelers, or automated checks, not real use.</div>' +
         metricBars((us.countries || []).map(function(r) { return { name: r.name === '(not set)' ? 'Unknown' : r.name, count: r.count }; })) + '</div>';
       html += '<div class="card"><div class="card-title">App versions in use (30 days)</div><div class="info-box" style="margin-bottom:12px;">Active users by app version. Only builds that include analytics are counted (Android build 3 and later, and iOS after 1.0.3), so older versions will not appear here until people update.</div>' +
-        metricBars(us.versions || []) + '</div>';
+        versionChart(us.versions || []) + '</div>';
       html += '<div class="card"><div class="card-title">What people do (30 days)</div>' +
         metricBars((us.events || []).map(function(r) { return { name: evLabels[r.name] || r.name, count: r.count }; })) + gaLink + '</div>';
       html += '<div style="font-size:12px;color:var(--dusty-rose);margin:4px 4px 12px;line-height:1.6;">From Google Analytics. Usage is anonymous, and numbers can lag a few hours. Test devices and staff are included.</div>';
@@ -6712,7 +6749,7 @@
         const gd = await fs_get_doc('siteContent/appGoals');
         const goal = parseInt(gf(gd, 'activeDevicesGoal'), 10) || 350;
         const sn = await fs_get_all('appMetricsDaily');
-        const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, nw: Number(gf(x, 'newWeek')) || 0, nd: Number(gf(x, 'newToday')) || 0, am: Number(gf(x, 'approvedMembers')) || 0 }; })
+        const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, ga: Number(gf(x, 'gaUsers30')) || 0, nw: Number(gf(x, 'newWeek')) || 0, nd: Number(gf(x, 'newToday')) || 0, am: Number(gf(x, 'approvedMembers')) || 0 }; })
           .filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; }).slice(-60);
         let chart = '<div class="info-box">History starts the day after the daily snapshot function is deployed (it saves one row each night). Check back tomorrow.</div>';
         if (rows.length) {
@@ -6721,7 +6758,7 @@
           // [date, cautious, likely, strong]. Edit here to adjust once the bulletin weekend and the first months are in.
           const FORECAST = [['2026-11-29', 270, 270, 270], ['2026-12-07', 320, 350, 390], ['2026-12-31', 360, 420, 480], ['2027-02-10', 400, 500, 600]];
           const t0 = Math.min(Date.parse(rows[0].date), Date.parse(FORECAST[0][0])), t1 = Date.parse('2027-02-15');
-          const top = Math.max(goal, 600, Math.max.apply(null, rows.map(function(r) { return r.a30; }))) * 1.08;
+          const top = Math.max(goal, 600, Math.max.apply(null, rows.map(function(r) { return Math.max(r.a30, r.ga); }))) * 1.08;
           const x = function(dateStr) { return pad + (Date.parse(dateStr) - t0) / (t1 - t0) * (W - 2 * pad); };
           const y = function(v) { return H - pad - (v / top) * (H - 2 * pad); };
           const line = function(key, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + rows.map(function(r) { return x(r.date).toFixed(1) + ',' + y(r[key]).toFixed(1); }).join(' ') + '"/>' + rows.map(function(r) { return '<circle cx="' + x(r.date).toFixed(1) + '" cy="' + y(r[key]).toFixed(1) + '" r="3" fill="' + color + '"><title>' + r.date + ': ' + r[key] + '</title></circle>'; }).join(''); };
@@ -6731,13 +6768,13 @@
             '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + y(goal).toFixed(1) + '" y2="' + y(goal).toFixed(1) + '" stroke="#C9A84C" stroke-dasharray="5 4"/>' +
             '<text x="' + (W - pad) + '" y="' + (y(goal) - 5).toFixed(1) + '" text-anchor="end" font-size="11" fill="#8B6914">Goal ' + goal + '</text>' +
             fline(1, '#9aa8b5') + fline(2, '#6b7f94') + fline(3, '#3f8f5f') +
-            line('a30', '#5C1A2E') + line('a7', '#C17A8A') +
+            line('a30', '#5C1A2E') + line('a7', '#C17A8A') + (rows.some(function(r) { return r.ga > 0; }) ? (function() { const g = rows.filter(function(r) { return r.ga > 0; }); return '<polyline fill="none" stroke="#2a7f8f" stroke-width="2.5" points="' + g.map(function(r) { return x(r.date).toFixed(1) + ',' + y(r.ga).toFixed(1); }).join(' ') + '"/>' + g.map(function(r) { return '<circle cx="' + x(r.date).toFixed(1) + '" cy="' + y(r.ga).toFixed(1) + '" r="3" fill="#2a7f8f"><title>' + r.date + ' Analytics users: ' + r.ga + '</title></circle>'; }).join(''); })() : '') +
             '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][1]) + 12).toFixed(1) + '" text-anchor="end" font-size="10" fill="#7d8a97">cautious ' + FORECAST[3][1] + '</text>' +
             '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][2]) + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#556a80">likely ' + FORECAST[3][2] + '</text>' +
             '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][3]) - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#3f8f5f">strong ' + FORECAST[3][3] + '</text>' +
             '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + new Date(t0).toISOString().slice(0, 10) + '</text>' +
             '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">Feb 2027 (Lent)</text></svg>' +
-            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active, 7 days (now ' + last.a7 + ') &nbsp; New devices this week: ' + last.nw + '<br><span style="font-size:12px;">Dotted lines are the starting forecast (cautious, likely, strong) from the first two weeks of data. Compare real against them after the bulletin weekend; a steady state of 550&ndash;650 is the expectation.</span></div>';
+            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Notifications on, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Notifications on, 7 days (now ' + last.a7 + ') &nbsp; ' + (last.ga ? '<span style="color:#2a7f8f;">&#9632;</span> All app users, Analytics (now ' + last.ga + ') &nbsp; ' : '') + 'New devices this week: ' + last.nw + '<br><span style="font-size:12px;">Dotted lines are the starting forecast (cautious, likely, strong) from the first two weeks of data. Compare real against them after the bulletin weekend; a steady state of 550&ndash;650 is the expectation.</span></div>';
           // New devices per day (devices registered in the 24 hours before each nightly snapshot)
           const bars = rows.slice(-30);
           const bmax = Math.max(1, Math.max.apply(null, bars.map(function(r) { return r.nd; })));
