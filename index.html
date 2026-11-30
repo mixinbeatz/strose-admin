@@ -6560,7 +6560,7 @@
     const max = Math.max.apply(null, list.map(function(o) { return o.total; })) || 1;
     const newest = list[0].ver;
     const recent = list.slice(0, 2).reduce(function(a, o) { return a + o.total; }, 0);
-    const summary = '<div style="font-size:14px;margin-bottom:12px;"><b>' + Math.round(100 * list[0].total / total) + '%</b> on the newest (' + escHtml(newest) + ') &middot; <b>' + Math.round(100 * recent / total) + '%</b> on the newest two &middot; <b>' + Math.round(100 * (total - recent) / total) + '%</b> on something older &middot; ' + total + ' users counted</div>';
+    const summary = '<div style="font-size:14px;margin-bottom:12px;"><b>' + Math.round(100 * list[0].total / total) + '%</b> on the newest (' + escHtml(newest) + ') &middot; <b>' + Math.round(100 * recent / total) + '%</b> on the newest two &middot; <b>' + Math.round(100 * (total - recent) / total) + '%</b> on something older &middot; <span style="color:var(--dusty-rose);font-size:12px;">shares of version sightings; people who updated during the month appear under both versions</span></div>';
     return summary + '<div class="m-bars">' + list.map(function(o) {
       const w = function(n) { return (n / max * 100).toFixed(1) + '%'; };
       return '<div class="m-bar-row"><div class="m-bar-label">' + escHtml(o.ver) + '</div><div class="m-bar-track" style="display:flex;">' +
@@ -6790,7 +6790,7 @@
           '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: active devices (30 days)</label>' +
           '<input type="number" min="1" class="form-input" id="app-goal-input" value="' + goal + '" style="max-width:110px;" />' +
           '<button class="btn btn-primary" onclick="saveAppGoal()">Save goal</button><span id="app-goal-status" style="font-size:13px;color:var(--dusty-rose);"></span></div>' + chart + '</div>';
-        body.insertAdjacentHTML('afterbegin', card);
+        body.insertAdjacentHTML('beforeend', card);
       } catch (e) { /* the chart is optional; the rest of Metrics still shows */ }
     })();
     (async function() {
