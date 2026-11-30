@@ -6691,7 +6691,7 @@
         const body = document.getElementById('metrics-body');
         const gd = await fs_get_doc('siteContent/appGoals');
         const goal = parseInt(gf(gd, 'activeDevicesGoal'), 10) || 350;
-        const sn = await fs_get('appMetricsDaily');
+        const sn = await fs_get_all('appMetricsDaily');
         const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, nw: Number(gf(x, 'newWeek')) || 0 }; })
           .filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; }).slice(-60);
         let chart = '<div class="info-box">History starts the day after the daily snapshot function is deployed (it saves one row each night). Check back tomorrow.</div>';
