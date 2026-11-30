@@ -6698,7 +6698,17 @@
       html += '<div class="card"><div class="card-title">App versions in use (last 7 days)</div><div class="info-box" style="margin-bottom:12px;">Active users by app version. Only builds that include analytics are counted (Android build 3 and later, and iOS after 1.0.3), so older versions will not appear here until people update.</div>' +
         versionChart(us.versions || []) + '</div>';
       html += '<div class="card"><div class="card-title">What people do (30 days)</div>' +
-        metricBars((us.events || []).map(function(r) { return { name: evLabels[r.name] || r.name, count: r.count }; })) + gaLink + '</div>';
+        metricBars((function() {
+          const rows = (us.events || []).map(function(r) { return { name: evLabels[r.name] || r.name, count: r.count, key: r.name }; });
+          const co = us.contentOpens;
+          if (!co || !co.length) return rows;
+          // Split the lumped "reflections and bulletin" row by what was opened.
+          const cl = { weekly_reflection: 'Weekly Reflection opens', daily_reflection: 'Daily Reflection opens', bulletin: 'Bulletin opens', community_life: 'Around the Parish opens' };
+          const split = co.map(function(r) { return { name: cl[r.name] || ('Opened: ' + r.name), count: r.count, key: 'content_open' }; });
+          const out = [];
+          rows.forEach(function(r) { if (r.key === 'content_open') split.forEach(function(x) { out.push(x); }); else out.push(r); });
+          return out.sort(function(x, y) { return y.count - x.count; });
+        })()) + ((us.contentOpens && us.contentOpens.length) ? '<div style="font-size:12px;color:var(--dusty-rose);margin-top:8px;">Reflections, bulletin and Around the Parish are split out by what was opened. Analytics has counted them this way since Nov 8, so the first week of the 30 days is not included.</div>' : '') + gaLink + '</div>';
       html += '<div style="font-size:12px;color:var(--dusty-rose);margin:4px 4px 12px;line-height:1.6;">From Google Analytics. Usage is anonymous, and numbers can lag a few hours. Test devices and staff are included.</div>';
     }
     // ---- Giving: taps on the online-giving buttons (app + website) ----
