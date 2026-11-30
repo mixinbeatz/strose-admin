@@ -427,7 +427,7 @@
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('intention',this)"><span class="nav-icon">🕯️</span> Mass Intentions</div>
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('announcement',this)"><span class="nav-icon">📢</span> Post Announcement</div>
         <div class="nav-item staff-only cheyanne-only" onclick="showPage('poll',this)"><span class="nav-icon">📊</span> Parish Voice Poll</div>
-        <div class="nav-item staff-only" onclick="showPage('parish-development',this);loadDevelopmentItems();loadParishDevWebsiteText()"><span class="nav-icon">🖼️</span> Development Items</div>
+        <div class="nav-item staff-only" onclick="showPage('parish-development',this);loadDevelopmentItems();loadArchivedDevItems();loadParishDevWebsiteText()"><span class="nav-icon">🖼️</span> Development Items</div>
         <div class="nav-item staff-only" onclick="showPage('around-parish',this);loadAroundParish()"><span class="nav-icon">📸</span> Around the Parish</div>
       </div>
 
@@ -1080,7 +1080,7 @@
       <div class="page" id="page-parish-development">
         <div class="card">
           <div class="card-title" id="dev-form-title">🖼️ Add New Opportunity</div>
-          <div class="info-box">Big-ticket parish development items (paintings, statues, stained glass, etc.) shown to parishioners as giving opportunities. <strong>This one list feeds both the app and the website</strong> — mark a photo funded here and it updates in both places. When every photo is funded, the website switches to the thank-you panel on its own.</div>
+          <div class="info-box">Big-ticket parish development items (paintings, statues, stained glass, etc.) shown to parishioners as giving opportunities. <strong>This one list feeds both the app and the website</strong> — mark a photo funded here and it updates in both places. When every photo is funded, the whole section disappears from the website on its own.</div>
           <div class="form-group"><label class="form-label">Title *</label><input type="text" class="form-input" id="dev-title" placeholder="e.g. Vestibule Paintings" /></div>
           <div class="form-group"><label class="form-label">Category</label><input type="text" class="form-input" id="dev-category" placeholder="e.g. Paintings, Statues, Stained Glass" /></div>
           <div class="form-group"><label class="form-label">Description *</label><textarea class="form-textarea large" id="dev-description" placeholder="Describe the item, its purpose, and placement..."></textarea></div>
@@ -1123,6 +1123,11 @@
           <div id="dev-items-list"><div style="color:var(--dusty-rose);font-size:14px;">Loading...</div></div>
         </div>
         <div class="card" style="margin-top:16px;">
+          <div class="card-title">🗄️ Archived</div>
+          <div class="info-box">Archived items are hidden from the app and the website but kept here. Restore puts one back exactly as it was.</div>
+          <div id="dev-archived-list"><div style="color:var(--dusty-rose);font-size:14px;">Loading...</div></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
           <div class="card-title">🌐 Website section text</div>
           <div class="info-box">The heading above the photos on the website homepage ("Parish Development"). The photos themselves come from the list above.</div>
           <div class="form-group"><label class="form-label">Show on the website</label>
@@ -1130,8 +1135,6 @@
           <div class="form-group"><label class="form-label">Small heading (eyebrow)</label><input type="text" class="form-input" id="pdw-eyebrow" /></div>
           <div class="form-group"><label class="form-label">Title</label><input type="text" class="form-input" id="pdw-title" /></div>
           <div class="form-group"><label class="form-label">Paragraph</label><textarea class="form-textarea" id="pdw-body" rows="3"></textarea></div>
-          <div class="form-group"><label class="form-label">When everything is funded — title</label><input type="text" class="form-input" id="pdw-funded-title" placeholder="e.g. Funded! Thank You." /></div>
-          <div class="form-group"><label class="form-label">When everything is funded — message</label><textarea class="form-textarea" id="pdw-funded-body" rows="3" placeholder="e.g. This project has been fully funded thanks to the generosity of our parish family."></textarea></div>
           <div class="btn-row"><button class="btn btn-primary" onclick="saveParishDevWebsiteText()">Save website text</button></div>
         </div>
       </div>
@@ -10169,6 +10172,59 @@
     } catch (e) { showToast('Error deleting: ' + e.message, 'error'); }
   }
 
+  // Archive / restore. Archiving COPIES the item into developmentOpportunitiesArchive
+  // (staff-only) and only then deletes the original, so a refused copy never loses
+  // anything. Moving it out of developmentOpportunities is what hides it from every app
+  // version and from the website without any app change.
+  async function archiveDevItem(id) {
+    if (!confirm('Archive this item?\n\nIt disappears from the app and the website. It is kept in the Archived list on this page, so you can restore it later.')) return;
+    try {
+      const doc = await fs_get_doc('developmentOpportunities/' + id);
+      if (!doc.fields) throw new Error('could not read the item');
+      const fields = Object.assign({}, doc.fields, {
+        archivedAt: { stringValue: new Date().toISOString() },
+        archivedFromId: { stringValue: id }
+      });
+      await fs_post_strict('developmentOpportunitiesArchive', fields);
+      await fs_delete('developmentOpportunities/' + id);
+      if (devEditingId === id) resetDevForm();
+      showToast('Archived.', 'success');
+      loadDevelopmentItems();
+      loadArchivedDevItems();
+    } catch (e) { showToast('Could not archive: ' + (e.message || 'error'), 'error'); }
+  }
+  async function restoreDevItem(id) {
+    if (!confirm('Restore this item to the app and website?')) return;
+    try {
+      const doc = await fs_get_doc('developmentOpportunitiesArchive/' + id);
+      if (!doc.fields) throw new Error('could not read the item');
+      const fields = Object.assign({}, doc.fields);
+      delete fields.archivedAt; delete fields.archivedFromId;
+      await fs_post_strict('developmentOpportunities', fields);
+      await fs_delete('developmentOpportunitiesArchive/' + id);
+      showToast('Restored.', 'success');
+      loadDevelopmentItems();
+      loadArchivedDevItems();
+    } catch (e) { showToast('Could not restore: ' + (e.message || 'error'), 'error'); }
+  }
+  async function loadArchivedDevItems() {
+    const el = document.getElementById('dev-archived-list');
+    if (!el) return;
+    try {
+      const res = await fs_get_all('developmentOpportunitiesArchive');
+      const docs = res.documents || [];
+      if (!docs.length) { el.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Nothing archived.</div>'; return; }
+      el.innerHTML = docs.map(function (d) {
+        const id = d.name.split('/').pop();
+        const when = gf(d, 'archivedAt') ? new Date(gf(d, 'archivedAt')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+        const esc2 = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+        return '<div style="padding:12px 0;border-bottom:1px solid var(--linen);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+          '<div style="flex:1;min-width:180px;"><div style="font-family:Cinzel,serif;font-size:15px;color:var(--burgundy);">' + esc2(gf(d, 'title')) + '</div>' +
+          '<div style="font-size:12px;color:var(--dusty-rose);">' + (gf(d, 'status') === 'funded' ? 'Funded' : 'Open') + (when ? ' &middot; archived ' + when : '') + '</div></div>' +
+          '<button onclick=\'restoreDevItem("' + id + '")\' style="background:none;border:1px solid var(--linen);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--soil);">Restore</button></div>';
+      }).join('');
+    } catch (e) { el.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Could not load the archive.</div>'; }
+  }
   async function loadDevelopmentItems() {
     try {
       const res = await fs_get('developmentOpportunities');
@@ -10211,6 +10267,7 @@
           (item.status === 'open'
             ? '<button onclick=\'markDevFunded("' + id + '")\' style="background:none;border:1px solid #2E7D32;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:#2E7D32;">Mark Funded</button>'
             : '<button onclick=\'markDevOpen("' + id + '")\' style="background:none;border:1px solid var(--linen);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--soil);">Reopen</button>') +
+          '<button onclick=\'archiveDevItem("' + id + '")\' style="background:none;border:1px solid var(--dusty-rose);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--dusty-rose);">Archive</button>' +
           '</div></div>';
       }).join('');
     } catch (e) { showToast('Error loading opportunities.', 'error'); }
@@ -13510,8 +13567,6 @@
       document.getElementById('pdw-eyebrow').value = v('textEyebrow');
       document.getElementById('pdw-title').value = v('textTitle');
       document.getElementById('pdw-body').value = v('textBody');
-      document.getElementById('pdw-funded-title').value = v('fundedTitle');
-      document.getElementById('pdw-funded-body').value = v('fundedBody');
     } catch (e) { /* leave the boxes empty */ }
   }
   async function saveParishDevWebsiteText() {
@@ -13521,8 +13576,6 @@
         textEyebrow: { stringValue: document.getElementById('pdw-eyebrow').value.trim() },
         textTitle: { stringValue: document.getElementById('pdw-title').value.trim() },
         textBody: { stringValue: document.getElementById('pdw-body').value.trim() },
-        fundedTitle: { stringValue: document.getElementById('pdw-funded-title').value.trim() },
-        fundedBody: { stringValue: document.getElementById('pdw-funded-body').value.trim() },
       });
       showToast('Website text saved.', 'success');
     } catch (e) { showToast('Could not save: ' + (e.message || 'error'), 'error'); }
