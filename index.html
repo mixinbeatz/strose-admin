@@ -544,7 +544,7 @@
         <div class="owner-admin-only" style="display:none;">
           <div class="dash-section-title">App engagement</div>
           <div class="stat-card clickable" id="dash-app-strip" style="border-top-color:var(--gold);cursor:pointer;" onclick="showPage('metrics',navItem('metrics'));loadMetrics()">
-            <div class="stat-label">People using the app, last 30 days</div>
+            <div class="stat-label">Active devices, last 30 days</div>
             <div class="stat-value" id="dash-app-active">&mdash;</div>
             <div class="stat-sub" id="dash-app-sub">Loading&hellip;</div>
           </div>
@@ -4529,8 +4529,8 @@
       if (!rows.length) return;
       const last = rows[rows.length - 1];
       let goal = 350; try { goal = parseInt(gf(await fs_get_doc('siteContent/appGoals'), 'activeDevicesGoal'), 10) || 350; } catch (e) {}
-      document.getElementById('dash-app-active').textContent = last.ga || last.a30;
-      document.getElementById('dash-app-sub').textContent = (last.ga ? 'Analytics, everyone who opened the app \u00b7 ' : '') + last.a30 + ' reachable by push (' + Math.round(100 * last.a30 / goal) + '% of the ' + goal + ' push goal) \u00b7 as of ' + last.date + ' (tap for details)';
+      document.getElementById('dash-app-active').textContent = last.a30;
+      document.getElementById('dash-app-sub').textContent = Math.round(100 * last.a30 / goal) + '% of the ' + goal + ' goal \u00b7 ' + last.a7 + ' active this week' + (last.ga ? ' \u00b7 Analytics counts about ' + last.ga + ' incl. phones with notifications off' : '') + ' \u00b7 as of ' + last.date + ' (tap for details)';
     } catch (e) { const st = document.getElementById('dash-app-strip'); if (st) st.style.display = 'none'; }
   }
   async function loadDashboard() {
@@ -6613,9 +6613,9 @@
     const advWeb = (wbAdv && wbAdv.pages ? wbAdv.pages : []).reduce(function(a, r) { var n = String(r.name || ''); if (/advertisers\.html$|\/advertisers\/?$/.test(n)) a.dir += r.count; else if (/advertise\.html$/.test(n)) a.inq += r.count; return a; }, { dir: 0, inq: 0 });
     let html = '';
     html += '<div class="stats-row">' +
-      stat('Active users, 30 days', d.usage ? metricNum(d.usage.users30) : '—', d.usage && d.usage.users30 ? 'Google Analytics: everyone who opened the app, incl. notifications off' : '') +
-      stat('Reachable by push, 30 days', dv ? metricNum(dv.active30) : '—', (dv ? 'iOS ' + metricNum(dv.active30Ios) + ' · Android ' + metricNum(dv.active30Android) : '') + (d.usage && dv && d.usage.users30 ? ' · ' + Math.round(100 * dv.active30 / d.usage.users30) + '% of users' : '')) +
-      stat('Reachable by push, 7 days', dv ? metricNum(dv.active7) : '—', dv ? metricNum(dv.total) + ' devices ever registered (includes deleted installs)' : '') +
+      stat('Active devices, 30 days', dv ? metricNum(dv.active30) : '—', (dv ? 'iOS ' + metricNum(dv.active30Ios) + ' · Android ' + metricNum(dv.active30Android) : '') + (d.usage && dv && d.usage.users30 ? ' · ' + Math.round(100 * dv.active30 / d.usage.users30) + '% of the Analytics count' : '')) +
+      stat('Analytics count, 30 days (app only)', d.usage ? metricNum(d.usage.users30) : '—', d.usage && d.usage.users30 ? 'Also counts phones with notifications off; a little high from reinstalls' : '') +
+      stat('Active devices, 7 days', dv ? metricNum(dv.active7) : '—', dv ? metricNum(dv.total) + ' devices ever registered (includes deleted installs)' : '') +
       stat('Parish Family members', f ? metricNum(f.approved) : '—', f ? metricNum(f.pending) + ' waiting for approval' : '') +
       stat('Sign-ups, last 30 days', f ? metricNum(f.signups30) : '—', f ? metricNum(f.signups7) + ' in the last 7 days' : '') +
       '</div>';
@@ -6774,7 +6774,7 @@
             '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][3]) - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#3f8f5f">strong ' + FORECAST[3][3] + '</text>' +
             '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + new Date(t0).toISOString().slice(0, 10) + '</text>' +
             '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">Feb 2027 (Lent)</text></svg>' +
-            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Reachable by push, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Reachable by push, 7 days (now ' + last.a7 + ') &nbsp; ' + (last.ga ? '<span style="color:#2a7f8f;">&#9632;</span> All app users, Analytics (now ' + last.ga + ') &nbsp; ' : '') + 'New devices this week: ' + last.nw + '<br><span style="font-size:12px;">Dotted lines are the starting forecast (cautious, likely, strong) from the first two weeks of data. Compare real against them after the bulletin weekend; a steady state of 550&ndash;650 is the expectation.</span></div>';
+            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active devices, 7 days (now ' + last.a7 + ') &nbsp; ' + (last.ga ? '<span style="color:#2a7f8f;">&#9632;</span> All app users, Analytics (now ' + last.ga + ') &nbsp; ' : '') + 'New devices this week: ' + last.nw + '<br><span style="font-size:12px;">Dotted lines are the starting forecast (cautious, likely, strong) from the first two weeks of data. Compare real against them after the bulletin weekend; a steady state of 550&ndash;650 is the expectation.</span></div>';
           // New devices per day (devices registered in the 24 hours before each nightly snapshot)
           const bars = rows.slice(-30);
           const bmax = Math.max(1, Math.max.apply(null, bars.map(function(r) { return r.nd; })));
@@ -6785,7 +6785,7 @@
             '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;">Approved Parish Family members: <b>' + last.am + '</b> &middot; a deeper tier than active devices (most people use the app without an account).</div>';
         }
         const card = '<div class="card"><div class="card-title">App goal and growth</div>' +
-          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: reachable by push (30 days)</label>' +
+          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: active devices (30 days)</label>' +
           '<input type="number" min="1" class="form-input" id="app-goal-input" value="' + goal + '" style="max-width:110px;" />' +
           '<button class="btn btn-primary" onclick="saveAppGoal()">Save goal</button><span id="app-goal-status" style="font-size:13px;color:var(--dusty-rose);"></span></div>' + chart + '</div>';
         body.insertAdjacentHTML('afterbegin', card);
