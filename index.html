@@ -6717,18 +6717,27 @@
         let chart = '<div class="info-box">History starts the day after the daily snapshot function is deployed (it saves one row each night). Check back tomorrow.</div>';
         if (rows.length) {
           const W = 640, H = 180, pad = 28;
-          const top = Math.max(goal, Math.max.apply(null, rows.map(function(r) { return r.a30; }))) * 1.1;
-          const x = function(i) { return pad + (rows.length === 1 ? (W - 2 * pad) / 2 : i * (W - 2 * pad) / (rows.length - 1)); };
+          // Starting forecast (Nov 29, 2026) for active devices, 30 days. A planning guess from two weeks of data, not a promise:
+          // [date, cautious, likely, strong]. Edit here to adjust once the bulletin weekend and the first months are in.
+          const FORECAST = [['2026-11-29', 270, 270, 270], ['2026-12-07', 320, 350, 390], ['2026-12-31', 360, 420, 480], ['2027-02-10', 400, 500, 600]];
+          const t0 = Math.min(Date.parse(rows[0].date), Date.parse(FORECAST[0][0])), t1 = Date.parse('2027-02-15');
+          const top = Math.max(goal, 600, Math.max.apply(null, rows.map(function(r) { return r.a30; }))) * 1.08;
+          const x = function(dateStr) { return pad + (Date.parse(dateStr) - t0) / (t1 - t0) * (W - 2 * pad); };
           const y = function(v) { return H - pad - (v / top) * (H - 2 * pad); };
-          const line = function(key, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + rows.map(function(r, i) { return x(i).toFixed(1) + ',' + y(r[key]).toFixed(1); }).join(' ') + '"/>'; };
+          const line = function(key, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + rows.map(function(r) { return x(r.date).toFixed(1) + ',' + y(r[key]).toFixed(1); }).join(' ') + '"/>' + rows.map(function(r) { return '<circle cx="' + x(r.date).toFixed(1) + '" cy="' + y(r[key]).toFixed(1) + '" r="3" fill="' + color + '"><title>' + r.date + ': ' + r[key] + '</title></circle>'; }).join(''); };
+          const fline = function(col, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="1.8" stroke-dasharray="2 4" points="' + FORECAST.map(function(f) { return x(f[0]).toFixed(1) + ',' + y(f[col]).toFixed(1); }).join(' ') + '"/>'; };
           const last = rows[rows.length - 1];
           chart = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-width:720px;">' +
             '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + y(goal).toFixed(1) + '" y2="' + y(goal).toFixed(1) + '" stroke="#C9A84C" stroke-dasharray="5 4"/>' +
             '<text x="' + (W - pad) + '" y="' + (y(goal) - 5).toFixed(1) + '" text-anchor="end" font-size="11" fill="#8B6914">Goal ' + goal + '</text>' +
+            fline(1, '#9aa8b5') + fline(2, '#6b7f94') + fline(3, '#3f8f5f') +
             line('a30', '#5C1A2E') + line('a7', '#C17A8A') +
-            '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + rows[0].date + '</text>' +
-            '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">' + last.date + '</text></svg>' +
-            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active, 7 days (now ' + last.a7 + ') &nbsp; New devices this week: ' + last.nw + '</div>';
+            '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][1]) + 12).toFixed(1) + '" text-anchor="end" font-size="10" fill="#7d8a97">cautious ' + FORECAST[3][1] + '</text>' +
+            '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][2]) + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#556a80">likely ' + FORECAST[3][2] + '</text>' +
+            '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][3]) - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#3f8f5f">strong ' + FORECAST[3][3] + '</text>' +
+            '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + new Date(t0).toISOString().slice(0, 10) + '</text>' +
+            '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">Feb 2027 (Lent)</text></svg>' +
+            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active, 7 days (now ' + last.a7 + ') &nbsp; New devices this week: ' + last.nw + '<br><span style="font-size:12px;">Dotted lines are the starting forecast (cautious, likely, strong) from the first two weeks of data. Compare real against them after the bulletin weekend; a steady state of 550&ndash;650 is the expectation.</span></div>';
           // New devices per day (devices registered in the 24 hours before each nightly snapshot)
           const bars = rows.slice(-30);
           const bmax = Math.max(1, Math.max.apply(null, bars.map(function(r) { return r.nd; })));
