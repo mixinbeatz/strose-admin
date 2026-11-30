@@ -8925,9 +8925,10 @@
     const _pc = {ios:0, android:0, unknown:0};
     members.forEach(d => { const k = platformKey(docId(d)); if (k === 'both') { _pc.ios++; _pc.android++; } else _pc[k]++; });
     const _ps = platformOk ? ` · ${_pc.ios} iOS · ${_pc.android} Android · ${_pc.unknown} unknown` : ' · device info unavailable';
-    const _vc = {}; members.forEach(d => { const v = gf(d, 'appVersion') || 'unknown'; _vc[v] = (_vc[v] || 0) + 1; });
-    const _vs = Object.keys(_vc).sort((x, y) => x === 'unknown' ? 1 : y === 'unknown' ? -1 : y.localeCompare(x, undefined, {numeric: true})).map(v => (v === 'unknown' ? 'not yet reported' : v) + ': ' + _vc[v]).join(' · ');
-    let html = `<div style="font-size:13px;color:var(--dusty-rose);margin-bottom:6px;">${members.length} approved members${_ps}</div><div style="font-size:13px;color:var(--dusty-rose);margin-bottom:16px;">App versions — ${_vs}</div>`;
+    const _cut = Date.now() - 30*24*60*60*1000; let _stale = 0;
+    const _vc = {}; members.forEach(d => { const seen = Date.parse(gf(d, 'appSeenAt') || ''); const v = gf(d, 'appVersion') || 'unknown'; if (v !== 'unknown' && !(seen >= _cut)) { _stale++; return; } _vc[v] = (_vc[v] || 0) + 1; });
+    const _vs = Object.keys(_vc).sort((x, y) => x === 'unknown' ? 1 : y === 'unknown' ? -1 : y.localeCompare(x, undefined, {numeric: true})).map(v => (v === 'unknown' ? 'not yet reported' : v) + ': ' + _vc[v]).join(' · ') + (_stale ? ' · (' + _stale + ' not opened in 30 days)' : '');
+    let html = `<div style="font-size:13px;color:var(--dusty-rose);margin-bottom:6px;">${members.length} approved members${_ps}</div><div style="font-size:13px;color:var(--dusty-rose);margin-bottom:16px;">App versions, opened in the last 30 days — ${_vs}</div>`;
     let currentLetter = '';
     members.forEach(doc => {
       const id=docId(doc),name=gf(doc,'name'),email=gf(doc,'email'),ministries=gf(doc,'ministries'),photo=gf(doc,'photoUrl');
