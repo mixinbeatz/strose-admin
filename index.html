@@ -6701,7 +6701,8 @@
         metricBars((function() {
           const rows = (us.events || []).map(function(r) { return { name: evLabels[r.name] || r.name, count: r.count, key: r.name }; });
           const co = us.contentOpens;
-          if (!co || !co.length) return rows;
+          if (us.rosary && us.rosary.opens > 0) rows.push({ name: 'Rosary opened (' + us.rosary.people + ' people)', count: us.rosary.opens, key: 'rosary' });
+          if (!co || !co.length) return rows.sort(function(x, y) { return y.count - x.count; });
           // Split the lumped "reflections and bulletin" row by what was opened.
           const cl = { weekly_reflection: 'Weekly Reflection opens', daily_reflection: 'Daily Reflection opens', bulletin: 'Bulletin opens', community_life: 'Around the Parish opens' };
           const split = co.map(function(r) { return { name: cl[r.name] || ('Opened: ' + r.name), count: r.count, key: 'content_open' }; });
