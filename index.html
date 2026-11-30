@@ -6560,7 +6560,7 @@
     const max = Math.max.apply(null, list.map(function(o) { return o.total; })) || 1;
     const newest = list[0].ver;
     const recent = list.slice(0, 2).reduce(function(a, o) { return a + o.total; }, 0);
-    const summary = '<div style="font-size:14px;margin-bottom:12px;"><b>' + Math.round(100 * list[0].total / total) + '%</b> on the newest (' + escHtml(newest) + ') &middot; <b>' + Math.round(100 * recent / total) + '%</b> on the newest two &middot; <b>' + Math.round(100 * (total - recent) / total) + '%</b> on something older &middot; <span style="color:var(--dusty-rose);font-size:12px;">shares of version sightings; people who updated during the month appear under both versions</span></div>';
+    const summary = '<div style="font-size:14px;margin-bottom:12px;"><b>' + Math.round(100 * list[0].total / total) + '%</b> on the newest (' + escHtml(newest) + ') &middot; <b>' + Math.round(100 * recent / total) + '%</b> on the newest two &middot; <b>' + Math.round(100 * (total - recent) / total) + '%</b> on something older &middot; <span style="color:var(--dusty-rose);font-size:12px;">shares of version sightings; people who updated this week appear under both versions</span></div>';
     return summary + '<div class="m-bars">' + list.map(function(o) {
       const w = function(n) { return (n / max * 100).toFixed(1) + '%'; };
       return '<div class="m-bar-row"><div class="m-bar-label">' + escHtml(o.ver) + '</div><div class="m-bar-track" style="display:flex;">' +
@@ -6695,7 +6695,7 @@
           metricBars(us.screens || []) + '</div></div>';
       html += '<div class="card"><div class="card-title">Countries (30 days)</div><div class="info-box" style="margin-bottom:12px;">Where active users appear to be, from their connection. One-off visits from other countries are usually VPNs, travelers, or automated checks, not real use.</div>' +
         metricBars((us.countries || []).map(function(r) { return { name: r.name === '(not set)' ? 'Unknown' : r.name, count: r.count }; })) + '</div>';
-      html += '<div class="card"><div class="card-title">App versions in use (30 days)</div><div class="info-box" style="margin-bottom:12px;">Active users by app version. Only builds that include analytics are counted (Android build 3 and later, and iOS after 1.0.3), so older versions will not appear here until people update.</div>' +
+      html += '<div class="card"><div class="card-title">App versions in use (last 7 days)</div><div class="info-box" style="margin-bottom:12px;">Active users by app version. Only builds that include analytics are counted (Android build 3 and later, and iOS after 1.0.3), so older versions will not appear here until people update.</div>' +
         versionChart(us.versions || []) + '</div>';
       html += '<div class="card"><div class="card-title">What people do (30 days)</div>' +
         metricBars((us.events || []).map(function(r) { return { name: evLabels[r.name] || r.name, count: r.count }; })) + gaLink + '</div>';
