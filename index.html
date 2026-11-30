@@ -3290,7 +3290,9 @@
       }
     } finally { _navFromHistory = false; }
   }
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
   function initPortalHistory() {
+    window.scrollTo(0, 0);
     var active = document.querySelector('.page.active');
     var id = active ? active.id.replace(/^page-/, '') : 'dashboard';
     _landingPage = histStateFor(id);
@@ -6778,8 +6780,8 @@
           // New devices per day (devices registered in the 24 hours before each nightly snapshot)
           const bars = rows.slice(-30);
           const bmax = Math.max(1, Math.max.apply(null, bars.map(function(r) { return r.nd; })));
-          const bw = (W - 2 * pad) / bars.length;
-          chart += '<div style="font-size:14px;margin:18px 0 4px;">New devices per day</div><svg viewBox="0 0 ' + W + ' 110" style="width:100%;height:auto;max-width:720px;">' +
+          const bw = Math.min(28, (W - 2 * pad) / bars.length);
+          chart += '<div style="font-size:14px;margin:18px 0 4px;">New devices per day <span style="font-size:12px;color:var(--dusty-rose);">(phones that opened the app for the first time in the 24 hours before each nightly snapshot' + (bars.length < 7 ? '; fills in as nights are recorded' : '') + ')</span></div><svg viewBox="0 0 ' + W + ' 110" style="width:100%;height:auto;max-width:720px;">' +
             bars.map(function(r, i) { const h = Math.round(r.nd / bmax * 70); return '<rect x="' + (pad + i * bw + 1).toFixed(1) + '" y="' + (90 - h) + '" width="' + Math.max(2, bw - 2).toFixed(1) + '" height="' + h + '" fill="#C9A84C"><title>' + r.date + ': ' + r.nd + ' new</title></rect>'; }).join('') +
             '<text x="' + pad + '" y="106" font-size="11" fill="#999">' + bars[0].date + '</text><text x="' + (W - pad) + '" y="106" text-anchor="end" font-size="11" fill="#999">' + bars[bars.length - 1].date + '</text></svg>' +
             '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;">Approved Parish Family members: <b>' + last.am + '</b> &middot; a deeper tier than active devices (most people use the app without an account).</div>';
