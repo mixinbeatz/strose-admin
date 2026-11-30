@@ -541,6 +541,14 @@
 
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard">
+        <div class="owner-admin-only" style="display:none;">
+          <div class="dash-section-title">App engagement</div>
+          <div class="stat-card clickable" id="dash-app-strip" style="border-top-color:var(--gold);cursor:pointer;" onclick="showPage('metrics',navItem('metrics'));loadMetrics()">
+            <div class="stat-label">Active devices, last 30 days</div>
+            <div class="stat-value" id="dash-app-active">&mdash;</div>
+            <div class="stat-sub" id="dash-app-sub">Loading&hellip;</div>
+          </div>
+        </div>
         <div class="dash-section-title">Parish Family: needs your attention</div>
         <div class="stats-row three">
           <div class="stat-card clickable" style="border-top-color:var(--gold)" onclick="showPage('approvals',navItem('approvals'))">
@@ -4514,7 +4522,19 @@
     list.innerHTML = html;
   }
 
+  async function loadDashboardAppStrip() {
+    try {
+      const sn = await fs_get_all('appMetricsDaily');
+      const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0 }; }).filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; });
+      if (!rows.length) return;
+      const last = rows[rows.length - 1];
+      let goal = 350; try { goal = parseInt(gf(await fs_get_doc('siteContent/appGoals'), 'activeDevicesGoal'), 10) || 350; } catch (e) {}
+      document.getElementById('dash-app-active').textContent = last.a30;
+      document.getElementById('dash-app-sub').textContent = Math.round(100 * last.a30 / goal) + '% of the ' + goal + ' goal \u00b7 ' + last.a7 + ' active this week \u00b7 as of ' + last.date + ' (tap for details)';
+    } catch (e) { const st = document.getElementById('dash-app-strip'); if (st) st.style.display = 'none'; }
+  }
   async function loadDashboard() {
+    loadDashboardAppStrip();
     try {
       // The Office role can't read every collection the full dashboard counts (event
       // requests, contact requests, funeral/faith formation/youth forms, partner
@@ -6692,7 +6712,7 @@
         const gd = await fs_get_doc('siteContent/appGoals');
         const goal = parseInt(gf(gd, 'activeDevicesGoal'), 10) || 350;
         const sn = await fs_get_all('appMetricsDaily');
-        const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, nw: Number(gf(x, 'newWeek')) || 0 }; })
+        const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, nw: Number(gf(x, 'newWeek')) || 0, nd: Number(gf(x, 'newToday')) || 0, am: Number(gf(x, 'approvedMembers')) || 0 }; })
           .filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; }).slice(-60);
         let chart = '<div class="info-box">History starts the day after the daily snapshot function is deployed (it saves one row each night). Check back tomorrow.</div>';
         if (rows.length) {
@@ -6709,6 +6729,14 @@
             '<text x="' + pad + '" y="' + (H - 8) + '" font-size="11" fill="#999">' + rows[0].date + '</text>' +
             '<text x="' + (W - pad) + '" y="' + (H - 8) + '" text-anchor="end" font-size="11" fill="#999">' + last.date + '</text></svg>' +
             '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;"><span style="color:#5C1A2E;">&#9632;</span> Active devices, 30 days (now ' + last.a30 + ') &nbsp; <span style="color:#C17A8A;">&#9632;</span> Active, 7 days (now ' + last.a7 + ') &nbsp; New devices this week: ' + last.nw + '</div>';
+          // New devices per day (devices registered in the 24 hours before each nightly snapshot)
+          const bars = rows.slice(-30);
+          const bmax = Math.max(1, Math.max.apply(null, bars.map(function(r) { return r.nd; })));
+          const bw = (W - 2 * pad) / bars.length;
+          chart += '<div style="font-size:14px;margin:18px 0 4px;">New devices per day</div><svg viewBox="0 0 ' + W + ' 110" style="width:100%;height:auto;max-width:720px;">' +
+            bars.map(function(r, i) { const h = Math.round(r.nd / bmax * 70); return '<rect x="' + (pad + i * bw + 1).toFixed(1) + '" y="' + (90 - h) + '" width="' + Math.max(2, bw - 2).toFixed(1) + '" height="' + h + '" fill="#C9A84C"><title>' + r.date + ': ' + r.nd + ' new</title></rect>'; }).join('') +
+            '<text x="' + pad + '" y="106" font-size="11" fill="#999">' + bars[0].date + '</text><text x="' + (W - pad) + '" y="106" text-anchor="end" font-size="11" fill="#999">' + bars[bars.length - 1].date + '</text></svg>' +
+            '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;">Approved Parish Family members: <b>' + last.am + '</b> &middot; a deeper tier than active devices (most people use the app without an account).</div>';
         }
         const card = '<div class="card"><div class="card-title">App goal and growth</div>' +
           '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: active devices (30 days)</label>' +
