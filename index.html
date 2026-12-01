@@ -12666,6 +12666,7 @@
             ? '<button class="btn btn-outline btn-sm" onclick="reopenContact(\'' + id + '\')">Reopen</button>'
             : '<button class="btn btn-primary btn-sm" onclick="markContactHandled(\'' + id + '\')">Mark Handled</button> ' +
               '<button class="btn btn-outline btn-sm" onclick="openEditRecord(\'contactRequests\',\'' + id + '\')">Edit</button>') +
+        (isAdminLikeRole(currentClaims && currentClaims.role) ? ' <button class="btn btn-outline btn-sm" style="color:#B3261E;border-color:#B3261E;" onclick="deleteRecordForever(\'contactRequests\',\'' + id + '\',loadContactRequests)">Delete permanently</button>' : '') +
         '</div>';
       };
       let out = docs.length ? docs.map(function(d) { return card(d, false); }).join('') : '<div style="color:var(--dusty-rose);font-size:14px;padding:12px;">No pending contact requests.</div>';
@@ -12812,42 +12813,73 @@
   const COUNCIL_ID_LABELS = { pastoralCouncil: 'Pastoral Council', financeCouncil: 'Finance Council', developmentCouncil: 'Development Council' };
   async function loadCouncilInquiries() {
     const list = document.getElementById('council-inquiries-list');
+    const wasOpen = !!(document.getElementById('cinq-archive') && document.getElementById('cinq-archive').open);
     list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Loading...</div>';
     try {
-      const res = await fs_get('councilInquiries');
-      const docs = (res.documents||[]).filter(d => gf(d,'status') === 'pending')
+      const res = await fs_get_all('councilInquiries');
+      const all = (res.documents||[]);
+      const docs = all.filter(d => gf(d,'status') === 'pending')
         .sort((a,b) => gf(b,'createdAt').localeCompare(gf(a,'createdAt')));
+      const handled = all.filter(d => gf(d,'status') === 'handled')
+        .sort(function(a,b) { return (gf(b,'handledAt') || gf(b,'createdAt')).localeCompare(gf(a,'handledAt') || gf(a,'createdAt')); });
       const badge = document.getElementById('council-inq-count');
       if (docs.length > 0) { badge.style.display = ''; badge.textContent = docs.length; }
       else { badge.style.display = 'none'; }
-      if (docs.length === 0) { list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;padding:12px;">No pending council inquiries.</div>'; return; }
-      list.innerHTML = docs.map(doc => {
+      const card = function(doc, isHandled) {
         const id = docId(doc);
         const name = gf(doc, 'name') || 'Anonymous';
         const contact = gf(doc, 'contact');
         const message = gf(doc, 'message');
         const councilLabel = COUNCIL_ID_LABELS[gf(doc, 'councilId')] || gf(doc, 'councilId') || 'Unknown council';
-        const date = new Date(gf(doc,'createdAt')||'').toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        const date = new Date(gf(doc,'createdAt')||'').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+        const hAt = gf(doc, 'handledAt');
+        const hDate = hAt ? new Date(hAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
         return '<div id="cinq-' + id + '" style="padding:16px;border-bottom:1px solid var(--linen);">' +
           '<div style="font-family:\'Cinzel\',serif;font-size:13px;color:var(--burgundy);margin-bottom:2px;">' + escHtml(name) + ' — ' + escHtml(councilLabel) + '</div>' +
           (contact ? '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:2px;">' + escHtml(contact) + '</div>' : '') +
-          '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">' + date + '</div>' +
+          '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">Received ' + date + (isHandled && hDate ? ' · Handled ' + hDate : '') + '</div>' +
           '<div style="font-size:13px;color:var(--soil);line-height:1.6;margin-bottom:12px;padding:8px;background:var(--sand);border-radius:6px;">' + escHtml(message) + '</div>' +
           staffNotesHtml('councilInquiries', id, doc) +
-          '<button class="btn btn-primary btn-sm" onclick="markCouncilInquiryHandled(\'' + id + '\')">Mark Handled</button> ' +
-          '<button class="btn btn-outline btn-sm" onclick="openEditRecord(\'councilInquiries\',\'' + id + '\')">Edit name &amp; contact</button>' +
+          (isHandled
+            ? '<button class="btn btn-outline btn-sm" onclick="reopenCouncilInquiry(\'' + id + '\')">Reopen</button>'
+            : '<button class="btn btn-primary btn-sm" onclick="markCouncilInquiryHandled(\'' + id + '\')">Mark Handled</button> ' +
+              '<button class="btn btn-outline btn-sm" onclick="openEditRecord(\'councilInquiries\',\'' + id + '\')">Edit name &amp; contact</button>') +
+          (isAdminLikeRole(currentClaims && currentClaims.role) ? ' <button class="btn btn-outline btn-sm" style="color:#B3261E;border-color:#B3261E;" onclick="deleteRecordForever(\'councilInquiries\',\'' + id + '\',loadCouncilInquiries)">Delete permanently</button>' : '') +
         '</div>';
-      }).join('');
+      };
+      let out = docs.length ? docs.map(function(d) { return card(d, false); }).join('') : '<div style="color:var(--dusty-rose);font-size:14px;padding:12px;">No pending council inquiries.</div>';
+      if (handled.length) {
+        out += '<details id="cinq-archive" style="margin-top:20px;"' + (wasOpen ? ' open' : '') + '><summary style="cursor:pointer;font-family:Cinzel,serif;color:var(--burgundy);font-size:14px;">Handled (' + handled.length + ')</summary>' +
+          '<div style="font-size:12px;color:var(--dusty-rose);margin:8px 0;">Handled inquiries are kept here with your notes. Reopen puts one back in the pending list.</div>' +
+          handled.map(function(d) { return card(d, true); }).join('') + '</details>';
+      }
+      list.innerHTML = out;
     } catch(e) { list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Error loading.</div>'; }
   }
 
   async function markCouncilInquiryHandled(id) {
     try {
-      await fs_patch('councilInquiries/' + id, {status: {stringValue: 'handled'}});
-      document.getElementById('cinq-' + id)?.remove();
-      showToast('Marked handled.', 'success');
+      await fs_patch('councilInquiries/' + id, {status: {stringValue: 'handled'}, handledAt: {stringValue: new Date().toISOString()}});
+      showToast('Marked handled. It is kept under Handled below.', 'success');
       loadCouncilInquiries();
     } catch(e) { showToast('Error updating.', 'error'); }
+  }
+  async function reopenCouncilInquiry(id) {
+    try {
+      await fs_patch('councilInquiries/' + id, {status: {stringValue: 'pending'}});
+      showToast('Moved back to pending.', 'success');
+      loadCouncilInquiries();
+    } catch(e) { showToast('Error updating.', 'error'); }
+  }
+  // Permanent delete for owner/admin accounts (handy for test records). Asks first; cannot be undone.
+  async function deleteRecordForever(collection, id, reload) {
+    if (!isAdminLikeRole(currentClaims && currentClaims.role)) { showToast('Only an owner or admin can delete permanently.', 'error'); return; }
+    if (!confirm('Delete this permanently?\n\nThis cannot be undone. If you only want it out of the way, use Mark Handled instead.')) return;
+    try {
+      await fs_delete(collection + '/' + id);
+      showToast('Deleted.', 'success');
+      if (reload) reload();
+    } catch(e) { showToast('Could not delete.', 'error'); }
   }
 
   // ── FUNERAL PLANNING FORMS ──
