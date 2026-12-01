@@ -12636,32 +12636,45 @@
 
   async function loadContactRequests() {
     const list = document.getElementById('contact-requests-list');
+    const wasOpen = !!(document.getElementById('creq-archive') && document.getElementById('creq-archive').open);
     list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Loading...</div>';
     try {
-      const res = await fs_get('contactRequests');
-      const docs = (res.documents||[]).filter(d => gf(d,'status') === 'pending')
-        .sort((a,b) => gf(b,'createdAt').localeCompare(gf(a,'createdAt')));
+      const res = await fs_get_all('contactRequests');
+      const all = (res.documents||[]);
+      const byDate = (a,b) => gf(b,'createdAt').localeCompare(gf(a,'createdAt'));
+      const docs = all.filter(d => gf(d,'status') === 'pending').sort(byDate);
+      const handled = all.filter(d => gf(d,'status') === 'handled').sort(function(a,b) { return (gf(b,'handledAt') || gf(b,'createdAt')).localeCompare(gf(a,'handledAt') || gf(a,'createdAt')); });
       const badge = document.getElementById('contact-req-count');
       if (docs.length > 0) { badge.style.display = ''; badge.textContent = docs.length; }
       else { badge.style.display = 'none'; }
-      if (docs.length === 0) { list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;padding:12px;">No pending contact requests.</div>'; return; }
-      list.innerHTML = docs.map(doc => {
+      const card = function(doc, isHandled) {
         const id = docId(doc);
         const name = gf(doc, 'name') || 'Anonymous';
         const contact = gf(doc, 'contact');
         const subject = gf(doc, 'subject');
         const message = gf(doc, 'message');
-        const date = new Date(gf(doc,'createdAt')||'').toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        const date = new Date(gf(doc,'createdAt')||'').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+        const hAt = gf(doc, 'handledAt');
+        const hDate = hAt ? new Date(hAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
         return '<div id="creq-' + id + '" style="padding:16px;border-bottom:1px solid var(--linen);">' +
           '<div style="font-family:\'Cinzel\',serif;font-size:13px;color:var(--burgundy);margin-bottom:2px;">' + escHtml(name) + (subject ? ' — ' + escHtml(subject) : '') + '</div>' +
           '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:2px;">' + escHtml(contact) + '</div>' +
-          '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">' + date + '</div>' +
+          '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">Received ' + date + (isHandled && hDate ? ' · Handled ' + hDate : '') + '</div>' +
           '<div style="font-size:13px;color:var(--soil);line-height:1.6;margin-bottom:12px;padding:8px;background:var(--sand);border-radius:6px;">' + escHtml(message) + '</div>' +
           staffNotesHtml('contactRequests', id, doc) +
-          '<button class="btn btn-primary btn-sm" onclick="markContactHandled(\'' + id + '\')">Mark Handled</button> ' +
-          '<button class="btn btn-outline btn-sm" onclick="openEditRecord(\'contactRequests\',\'' + id + '\')">Edit</button>' +
+          (isHandled
+            ? '<button class="btn btn-outline btn-sm" onclick="reopenContact(\'' + id + '\')">Reopen</button>'
+            : '<button class="btn btn-primary btn-sm" onclick="markContactHandled(\'' + id + '\')">Mark Handled</button> ' +
+              '<button class="btn btn-outline btn-sm" onclick="openEditRecord(\'contactRequests\',\'' + id + '\')">Edit</button>') +
         '</div>';
-      }).join('');
+      };
+      let out = docs.length ? docs.map(function(d) { return card(d, false); }).join('') : '<div style="color:var(--dusty-rose);font-size:14px;padding:12px;">No pending contact requests.</div>';
+      if (handled.length) {
+        out += '<details id="creq-archive" style="margin-top:20px;"' + (wasOpen ? ' open' : '') + '><summary style="cursor:pointer;font-family:Cinzel,serif;color:var(--burgundy);font-size:14px;">Handled (' + handled.length + ')</summary>' +
+          '<div style="font-size:12px;color:var(--dusty-rose);margin:8px 0;">Handled requests are kept here with your notes. Reopen puts one back in the pending list.</div>' +
+          handled.map(function(d) { return card(d, true); }).join('') + '</details>';
+      }
+      list.innerHTML = out;
     } catch(e) { list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Error loading.</div>'; }
   }
 
@@ -12782,9 +12795,15 @@
 
   async function markContactHandled(id) {
     try {
-      await fs_patch('contactRequests/' + id, {status: {stringValue: 'handled'}});
-      document.getElementById('creq-' + id)?.remove();
-      showToast('Marked handled.', 'success');
+      await fs_patch('contactRequests/' + id, {status: {stringValue: 'handled'}, handledAt: {stringValue: new Date().toISOString()}});
+      showToast('Marked handled. It is kept under Handled below.', 'success');
+      loadContactRequests();
+    } catch(e) { showToast('Error updating.', 'error'); }
+  }
+  async function reopenContact(id) {
+    try {
+      await fs_patch('contactRequests/' + id, {status: {stringValue: 'pending'}});
+      showToast('Moved back to pending.', 'success');
       loadContactRequests();
     } catch(e) { showToast('Error updating.', 'error'); }
   }
