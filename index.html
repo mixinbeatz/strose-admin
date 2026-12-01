@@ -3466,6 +3466,21 @@
     }
     return res;
   }
+  // ── Contact details: phone numbers shown big and dashed (888-888-1234), with Call / Text / Email buttons ──
+  function contactHtml(raw) {
+    const t = String(raw || ''); const re = /(?:\+?1[\s.\-]?)?\(?(\d{3})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})(?!\d)/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(t))) { out += escHtml(t.slice(last, m.index)) + '<span style="font-size:20px;font-weight:700;letter-spacing:.5px;color:var(--burgundy);">' + m[1] + '-' + m[2] + '-' + m[3] + '</span>'; last = m.index + m[0].length; }
+    return out + escHtml(t.slice(last));
+  }
+  function contactActions(raw, subject) {
+    const t = String(raw || ''); const btns = [];
+    const pm = /(?:\+?1[\s.\-]?)?\(?(\d{3})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})(?!\d)/.exec(t);
+    if (pm) { const num = pm[1] + pm[2] + pm[3]; btns.push('<a class="btn btn-outline btn-sm" href="tel:+1' + num + '">📞 Call</a>'); btns.push('<a class="btn btn-outline btn-sm" href="sms:+1' + num + '">💬 Text</a>'); }
+    const em = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/.exec(t);
+    if (em) btns.push('<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="' + gmailComposeBase() + '&to=' + encodeURIComponent(em[0]) + '&su=' + encodeURIComponent('Re: ' + (subject || 'Your message to Saint Rose')) + '">✉️ Reply by email</a>');
+    return btns.length ? '<div style="margin:6px 0 10px;display:flex;gap:8px;flex-wrap:wrap;">' + btns.join('') + '</div>' : '';
+  }
   function gf(doc,key) { const f=doc.fields?.[key]; if(!f) return ''; if(f.booleanValue!==undefined) return f.booleanValue; return f.stringValue??f.integerValue??''; }
   // Safely embed user-entered text inside a single-quoted JS string AND a double-quoted HTML attribute (e.g. onclick="fn('${escAttr(name)}')").
   // Fixes names/titles containing a double quote (e.g. Robert "Bob" Smith) breaking the onclick attribute and crashing the button.
@@ -12658,7 +12673,7 @@
         const hDate = hAt ? new Date(hAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
         return '<div id="creq-' + id + '" style="padding:16px;border-bottom:1px solid var(--linen);">' +
           '<div style="font-family:\'Cinzel\',serif;font-size:13px;color:var(--burgundy);margin-bottom:2px;">' + escHtml(name) + (subject ? ' — ' + escHtml(subject) : '') + '</div>' +
-          '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:2px;">' + escHtml(contact) + '</div>' +
+          (contact ? '<div style="font-size:14px;color:var(--soil);margin:4px 0 2px;">' + contactHtml(contact) + '</div>' + contactActions(contact, subject) : '') +
           '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">Received ' + date + (isHandled && hDate ? ' · Handled ' + hDate : '') + '</div>' +
           '<div style="font-size:13px;color:var(--soil);line-height:1.6;margin-bottom:12px;padding:8px;background:var(--sand);border-radius:6px;">' + escHtml(message) + '</div>' +
           staffNotesHtml('contactRequests', id, doc) +
@@ -12836,7 +12851,7 @@
         const hDate = hAt ? new Date(hAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
         return '<div id="cinq-' + id + '" style="padding:16px;border-bottom:1px solid var(--linen);">' +
           '<div style="font-family:\'Cinzel\',serif;font-size:13px;color:var(--burgundy);margin-bottom:2px;">' + escHtml(name) + ' — ' + escHtml(councilLabel) + '</div>' +
-          (contact ? '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:2px;">' + escHtml(contact) + '</div>' : '') +
+          (contact ? '<div style="font-size:14px;color:var(--soil);margin:4px 0 2px;">' + contactHtml(contact) + '</div>' + contactActions(contact, councilLabel) : '') +
           '<div style="font-size:11px;color:var(--dusty-rose);margin-bottom:10px;">Received ' + date + (isHandled && hDate ? ' · Handled ' + hDate : '') + '</div>' +
           '<div style="font-size:13px;color:var(--soil);line-height:1.6;margin-bottom:12px;padding:8px;background:var(--sand);border-radius:6px;">' + escHtml(message) + '</div>' +
           staffNotesHtml('councilInquiries', id, doc) +
