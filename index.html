@@ -6894,7 +6894,10 @@
 
       if (!ministryRegistry.length) await loadMinistryRegistry();
 
-      const otherAccounts = accounts.filter(function(a) { return !(a.role === 'ministry' && a.ministry); });
+      // A ministry leader normally appears under their ministry's row above. If none of their ministries is in the
+      // registry (the ministries list failed to load, or a ministry doc was removed), show them here instead of letting them vanish.
+      const registryIds = ministryRegistry.map(function(m) { return m.id; });
+      const otherAccounts = accounts.filter(function(a) { return !(a.role === 'ministry' && a.ministry && accountMinistryIds(a).some(function(id) { return registryIds.indexOf(id) >= 0; })); });
 
       function formatLastLogin(a) {
         return a.lastSignInTime ? new Date(a.lastSignInTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never logged in';
