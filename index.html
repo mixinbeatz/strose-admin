@@ -446,6 +446,7 @@
       <div class="nav-section-toggle collapsed staff-only ministry-leader" onclick="toggleNavSection(this)"><span>Events &amp; Ministries</span><span class="nav-chevron">▾</span></div>
       <div class="nav-group collapsed">
         <div class="nav-item staff-only" onclick="showPage('events',this)"><span class="nav-icon">📅</span> Events</div>
+        <div class="nav-item staff-only ministry-leader" onclick="showPage('rsvps',this)"><span class="nav-icon">🙋</span> RSVPs</div>
         <div class="nav-item ministry-leader" onclick="showPage('ministry-documents',this);loadMinistryDocuments()"><span class="nav-icon">📄</span> Calendar &amp; Documents</div>
         <div class="nav-subsection-toggle staff-only collapsed" onclick="toggleNavSection(this)"><span>All Ministries</span><span class="nav-chevron">▾</span></div>
         <div class="nav-group collapsed" id="ministries-nav-list"></div>
@@ -976,6 +977,12 @@
             <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
               <input type="checkbox" id="ann-notify" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
               <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Leave unchecked to post quietly: it appears in the app's Announcements with no alert on phones. Check it only when you want phones to chime. Applies to new posts only; editing never re-sends.</span></span>
+            </label>
+          </div>
+          <div class="form-group" id="ann-rsvp-wrap">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="ann-rsvp" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Ask for RSVPs</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Adds an RSVP button to this announcement in the app. Only staff can see who answered (see the RSVPs page).</span></span>
             </label>
           </div>
           <div class="btn-row sticky-save">
@@ -2088,6 +2095,12 @@
               <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Members who have opted in get an alert. Uncheck to post quietly: it still shows on the ministry card in the app, with no alert.</span></span>
             </label>
           </div>
+          <div class="form-group">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="mm-rsvp" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Ask for RSVPs</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Adds an RSVP button to this post in the app. Only staff and this ministry's leader can see who answered (see the RSVPs page).</span></span>
+            </label>
+          </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="postMusicMinistry()">Post to App</button>
             <button class="btn btn-outline" onclick="emailMusicMinistry()">📧 Email Members</button>
@@ -2198,6 +2211,12 @@
             <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
               <input type="checkbox" id="mens-notify" checked style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
               <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Members who have opted in get an alert. Uncheck to post quietly: it still shows on the ministry card in the app, with no alert.</span></span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="mens-rsvp" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Ask for RSVPs</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Adds an RSVP button to this post in the app. Only staff and this ministry's leader can see who answered (see the RSVPs page).</span></span>
             </label>
           </div>
           <div class="btn-row">
@@ -2358,6 +2377,12 @@
               <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Members who have opted in get an alert. Uncheck to post quietly: it still shows on the ministry card in the app, with no alert.</span></span>
             </label>
           </div>
+          <div class="form-group">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="mmg-rsvp" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Ask for RSVPs</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Adds an RSVP button to this post in the app. Only staff and this ministry's leader can see who answered (see the RSVPs page).</span></span>
+            </label>
+          </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="postManageMinistry()">Post to App</button>
             <button class="btn btn-outline" onclick="emailManageMinistry()">📧 Email Members</button>
@@ -2510,6 +2535,12 @@
             <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
               <input type="checkbox" id="mp-notify" checked style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
               <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Members who have opted in get an alert. Uncheck to post quietly: it still shows on the ministry card in the app, with no alert.</span></span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="mp-rsvp" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Ask for RSVPs</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Adds an RSVP button to this post in the app. Only staff and this ministry's leader can see who answered (see the RSVPs page).</span></span>
             </label>
           </div>
           <div class="btn-row">
@@ -2783,6 +2814,14 @@
           <div class="card-title">👋 New staff welcomes (automatic)</div>
           <div class="info-box">When you add someone with Add Staff in the Parish Staff Directory, their card in the app gets a gold border and "Welcome — new to our staff" for 30 days. Nothing to set up. You can remove one early here.</div>
           <div id="wn-staff"><p style="opacity:0.5;font-size:14px">Loading...</p></div>
+        </div>
+      </div>
+      <div class="page" id="page-rsvps">
+        <div class="card">
+          <div class="card-title">🙋 RSVPs</div>
+          <div class="info-box">Answers to posts that have <strong>Ask for RSVPs</strong> turned on. Counts and names are private: members never see them. Admins see everything; ministry leaders see their own ministry's posts.</div>
+          <div class="btn-row" style="margin-bottom:12px;"><button class="btn btn-outline" onclick="loadRsvps()">Refresh</button></div>
+          <div id="rsvps-list"><p style="opacity:0.5;font-size:14px">Loading...</p></div>
         </div>
       </div>
       <div class="page" id="page-app-reports">
@@ -3329,7 +3368,7 @@
     if(el) el.classList.add('active');
     window.scrollTo(0,0);
     closeSidebar();
-    const titles = {'whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide'};
+    const titles = {rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide'};
     document.getElementById('page-title').textContent = titles[id]||id;
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = titles[id]||id;
     _portalPage = id;
@@ -3354,6 +3393,7 @@
     if(id==='reflection') loadCurrentReflection();
     if(id==='daily') { buildDailyRows(); loadScheduledReflections(); }
     if(id==='intention') { loadIntentions(); const dEl=document.getElementById('intention-date'); if(dEl) dEl.valueAsDate = new Date(); }
+    if(id==='rsvps') loadRsvps();
     if(id==='events') loadRecentEvents();
     if(id==='event-requests') loadEventRequests();
     setTimeout(injectImageTips, 0);
@@ -5419,6 +5459,7 @@
     if(currentExpiry==='event' && !expiresAt){showToast('Pick an event date first, or choose a different expiry.','error');return;}
     const extras=readAnnExtras();
     if(!extras) return;
+    extras.rsvp={booleanValue:!!(document.getElementById('ann-rsvp')||{checked:false}).checked};
     if (window._annRequestMode) { await submitAnnouncementRequest({title, body, linkUrl, linkLabel, expiresAt, extras}); return; }
     try {
       if (window._editingAnnouncementId) {
@@ -5441,6 +5482,7 @@
       clearAnnExtras();
       const _ce3=document.getElementById('ann-custom-expiry'); if(_ce3) _ce3.value='';
       const _nt=document.getElementById('ann-notify'); if(_nt) _nt.checked=false;
+      const _rv=document.getElementById('ann-rsvp'); if(_rv) _rv.checked=false;
       renderAnnPreview();
       document.getElementById('ann-success').style.display='block';
       setTimeout(()=>{document.getElementById('ann-success').style.display='none';},4000);
@@ -12027,11 +12069,12 @@
         postedBy: {stringValue: postedBy},
         expiresAt: {stringValue: getExpiryDateFromDays(mpExpiry)},
         notify: {booleanValue: ministryNotifyChecked('mp-notify')},
+        rsvp: {booleanValue: ministryRsvpChecked('mp-rsvp')},
         createdAt: {stringValue: new Date().toISOString()}
       });
       document.getElementById('mp-success').style.display = 'block';
       setTimeout(()=>document.getElementById('mp-success').style.display='none',3000);
-      document.getElementById('mp-body').value = ''; resetMinistryNotify('mp-notify');
+      document.getElementById('mp-body').value = ''; resetMinistryNotify('mp-notify'); resetMinistryRsvp('mp-rsvp');
       showToast('Message posted!', 'success');
       loadMinistryPosts();
     } catch(e) { showToast('Error posting.', 'error'); }
@@ -12039,6 +12082,8 @@
 
   // Push-notification checkbox on ministry posts (default ON). The notifyMinistryPost Cloud Function skips the push when notify is false.
   function ministryNotifyChecked(id) { const el = document.getElementById(id); return el ? !!el.checked : true; }
+  function ministryRsvpChecked(id) { const el = document.getElementById(id); return el ? !!el.checked : false; }
+  function resetMinistryRsvp(id) { const el = document.getElementById(id); if (el) el.checked = false; }
   function resetMinistryNotify(id) { const el = document.getElementById(id); if (el) el.checked = true; }
   let mmExpiry = '3d';
   function setMmExpiry(el, val) { mmExpiry = val; document.querySelectorAll('.mm-expiry').forEach(b=>b.classList.remove('active-expiry')); el.classList.add('active-expiry'); }
@@ -12053,11 +12098,12 @@
         postedBy: {stringValue: 'Matt Ficarra'},
         expiresAt: {stringValue: getExpiryDate(mmExpiry)},
         notify: {booleanValue: ministryNotifyChecked('mm-notify')},
+        rsvp: {booleanValue: ministryRsvpChecked('mm-rsvp')},
         createdAt: {stringValue: new Date().toISOString()}
       });
       document.getElementById('mm-success').style.display = 'block';
       setTimeout(()=>document.getElementById('mm-success').style.display='none',3000);
-      document.getElementById('mm-body').value = ''; resetMinistryNotify('mm-notify');
+      document.getElementById('mm-body').value = ''; resetMinistryNotify('mm-notify'); resetMinistryRsvp('mm-rsvp');
       showToast('Message posted!', 'success');
     } catch(e) { showToast('Error posting.', 'error'); }
   }
@@ -12153,11 +12199,12 @@
         postedBy: {stringValue: postedBy},
         expiresAt: {stringValue: getExpiryDate(mensExpiry)},
         notify: {booleanValue: ministryNotifyChecked('mens-notify')},
+        rsvp: {booleanValue: ministryRsvpChecked('mens-rsvp')},
         createdAt: {stringValue: new Date().toISOString()}
       });
       document.getElementById('mens-success').style.display = 'block';
       setTimeout(()=>document.getElementById('mens-success').style.display='none',3000);
-      document.getElementById('mens-body').value = ''; resetMinistryNotify('mens-notify');
+      document.getElementById('mens-body').value = ''; resetMinistryNotify('mens-notify'); resetMinistryRsvp('mens-rsvp');
       showToast('Message posted!', 'success');
       loadMensCurrentPost();
     } catch(e) { showToast('Error posting.', 'error'); }
@@ -12353,11 +12400,12 @@
         postedBy: {stringValue: postedBy},
         expiresAt: {stringValue: getExpiryDate(mmgExpiry)},
         notify: {booleanValue: ministryNotifyChecked('mmg-notify')},
+        rsvp: {booleanValue: ministryRsvpChecked('mmg-rsvp')},
         createdAt: {stringValue: new Date().toISOString()}
       });
       document.getElementById('mmg-success').style.display = 'block';
       setTimeout(function(){ document.getElementById('mmg-success').style.display='none'; },3000);
-      document.getElementById('mmg-body').value = ''; resetMinistryNotify('mmg-notify');
+      document.getElementById('mmg-body').value = ''; resetMinistryNotify('mmg-notify'); resetMinistryRsvp('mmg-rsvp');
       showToast('Message posted!', 'success');
       loadManageCurrentPost(id);
     } catch(e) { showToast('Error posting.', 'error'); }
@@ -12630,6 +12678,7 @@
       document.getElementById('ann-link').value = doc.fields?.linkUrl?.stringValue || '';
       const _ll = document.getElementById('ann-link-label'); if (_ll) _ll.value = doc.fields?.linkLabel?.stringValue || '';
       loadAnnExtras(doc);
+      const _rsv = document.getElementById('ann-rsvp'); if (_rsv) _rsv.checked = !!(doc.fields && doc.fields.rsvp && doc.fields.rsvp.booleanValue);
       window._editingAnnouncementId = id;
       window._editingAnnouncementExpiry = exp;
       // keep the existing expiry unless the editor picks a new one
@@ -12649,6 +12698,55 @@
     } catch (e) { showToast('Error opening announcement: ' + e.message, 'error'); }
   }
 
+
+  // RSVPs page: totals + names per post. Admins/staff read the whole `rsvps`
+  // collection; a ministry leader's database rule only lets them read docs for
+  // their own ministries, so they query per ministry (filtered by ministryId).
+  async function loadRsvps() {
+    const box = document.getElementById('rsvps-list');
+    if (!box) return;
+    try {
+      let docs = [];
+      if (currentClaims && currentClaims.role === 'ministry') {
+        const mins = myMinistries();
+        for (const m of mins) {
+          const r = await fetch(`${BASE}:runQuery?key=${API_KEY}`, {method:'POST', headers: await authHeaders({'Content-Type':'application/json'}), body: JSON.stringify({structuredQuery:{from:[{collectionId:'rsvps'}], where:{fieldFilter:{field:{fieldPath:'ministryId'}, op:'EQUAL', value:{stringValue:m}}}}})});
+          if (!r.ok) continue;
+          const rows = await r.json();
+          (Array.isArray(rows) ? rows : []).forEach(x => { if (x.document) docs.push(x.document); });
+        }
+      } else {
+        docs = (await fs_get_all('rsvps')).documents || [];
+      }
+      const groups = {};
+      docs.forEach(d => {
+        const f = d.fields || {};
+        const key = (f.postKey && f.postKey.stringValue) || '';
+        if (!key) return;
+        const g = groups[key] || (groups[key] = {title: (f.title && f.title.stringValue) || 'RSVPs', ministryId: (f.ministryId && f.ministryId.stringValue) || 'none', latest: '', going: 0, maybe: 0, no: 0, people: []});
+        const ans = (f.answer && f.answer.stringValue) || 'going';
+        const n = parseInt((f.count && f.count.integerValue) || '0', 10) || 0;
+        if (ans === 'going') g.going += n; else if (ans === 'maybe') g.maybe += n; else g.no += 1;
+        const at = (f.updatedAt && f.updatedAt.stringValue) || '';
+        if (at > g.latest) g.latest = at;
+        g.people.push({name: (f.name && f.name.stringValue) || '', contact: (f.contact && f.contact.stringValue) || '', ans: ans, n: n, at: at});
+      });
+      const list = Object.keys(groups).map(k => groups[k]).sort((a, b) => b.latest.localeCompare(a.latest));
+      if (!list.length) { box.innerHTML = '<p style="opacity:0.5;font-size:14px">No RSVPs yet. Turn on "Ask for RSVPs" when you post an announcement or ministry message.</p>'; return; }
+      box.innerHTML = list.map(g => {
+        const who = g.ministryId === 'none' ? 'Announcement' : (MINISTRY_NAME_MAP[g.ministryId] || g.ministryId);
+        const people = g.people.sort((a, b) => a.name.localeCompare(b.name)).map(p =>
+          '<tr><td style="padding:6px 8px;">' + escHtml(p.name) + '</td><td style="padding:6px 8px;">' + (p.ans === 'going' ? 'Going' : p.ans === 'maybe' ? 'Maybe' : "Can't make it") + (p.ans !== 'no' && p.n > 1 ? ' (' + p.n + ')' : '') + '</td><td style="padding:6px 8px;">' + escHtml(p.contact) + '</td></tr>').join('');
+        return '<div style="border:1px solid var(--linen);border-radius:10px;padding:14px;margin-bottom:12px;">' +
+          '<div style="font-size:12px;letter-spacing:1px;color:var(--dusty-rose);">' + escHtml(who.toUpperCase()) + '</div>' +
+          '<div style="font-size:17px;font-weight:600;margin:2px 0 6px;">' + escHtml(g.title) + '</div>' +
+          '<div style="font-size:16px;color:#5C1A2E;font-weight:600;">' + g.going + ' going' + (g.maybe ? ' · ' + g.maybe + ' maybe' : '') + (g.no ? ' · ' + g.no + " can't" : '') + '</div>' +
+          '<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--dusty-rose);font-size:14px;">Show names</summary>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;"><tr style="text-align:left;opacity:0.6;"><th style="padding:6px 8px;">Name</th><th style="padding:6px 8px;">Answer</th><th style="padding:6px 8px;">Contact</th></tr>' + people + '</table></details></div>';
+      }).join('');
+    } catch (e) { box.innerHTML = '<p style="color:#a00;font-size:14px">Could not load RSVPs: ' + escHtml(e.message || String(e)) + '</p>'; }
+  }
+
   function resetAnnouncementForm() {
     window._editingAnnouncementId = null;
     window._editingAnnouncementExpiry = null;
@@ -12656,6 +12754,7 @@
     document.getElementById('ann-body').value = '';
     const _al = document.getElementById('ann-link'); if (_al) _al.value = '';
     const _ll3 = document.getElementById('ann-link-label'); if (_ll3) _ll3.value = '';
+    const _rv2 = document.getElementById('ann-rsvp'); if (_rv2) _rv2.checked = false;
     clearAnnExtras();
     const note = document.getElementById('ann-expiry-note'); if (note) note.textContent = '';
     const _ce2 = document.getElementById('ann-custom-expiry'); if (_ce2) _ce2.value = '';
