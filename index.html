@@ -1059,6 +1059,12 @@
             <div id="ref-pictures-list"></div>
             <label class="btn btn-outline btn-sm" id="ref-picture-add" style="cursor:pointer;display:inline-block;">+ Add picture<input type="file" accept="image/*" style="display:none;" onchange="handleRefPicturePick(this)" /></label>
           </div>
+          <div class="form-group">
+            <label class="form-label">Link button (optional)</label>
+            <input type="text" class="form-input" id="ref-link" placeholder="e.g. https://saintroseanthem.org/app" />
+            <input type="text" class="form-input" id="ref-link-label" maxlength="30" placeholder="Button text, e.g. Learn More" style="margin-top:8px;" />
+            <div style="font-size:12px;color:var(--dusty-rose);margin-top:6px;">Adds a button under the reflection in the app. Leave the text blank for "Learn More". (Shows on phones with the newest app update.)</div>
+          </div>
           <div class="btn-row sticky-save">
             <button class="btn btn-primary" onclick="postReflection()">Update Reflection</button>
           </div>
@@ -5607,6 +5613,7 @@
       (o.reading ? '<div style="margin-bottom:14px;font-size:15px;color:#5C1A2E;font-weight:600;">📖 Reading: <span style="text-decoration:underline;">' + escHtml(o.reading) + '</span> →</div>' : '') +
       '<div style="font-size:17px;line-height:1.6;">' + (o.body && o.body.trim() ? annMarkupHtml(o.body) : '<span style="opacity:.5;">Your reflection appears here.</span>') + '</div>';
     if (o.author) h += '<div style="color:#5C1A2E;font-size:15px;font-style:italic;text-align:right;margin-top:20px;">— ' + escHtml(o.author) + '</div>';
+    if (o.linkUrl) h += '<div style="margin-top:20px;background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:700;font-size:18px;">' + escHtml(o.linkLabel || 'Learn More') + ' →</div>';
     (o.photos || []).forEach(function(p) {
       if (!p || !p.url) return;
       h += '<div style="margin-top:20px;"><img src="' + annAttr(p.url) + '" alt="" style="width:100%;display:block;border-radius:12px;background:#E8DDD0;' + (p.w > 0 && p.h > 0 ? 'aspect-ratio:' + p.w + '/' + p.h + ';object-fit:cover;' : '') + '" />' +
@@ -5620,7 +5627,7 @@
     const w = document.getElementById('ref-live-preview');
     if (w) w.innerHTML = reflectionPreviewHtml({
       kicker: v('ref-liturgical').trim().toUpperCase(), title: v('ref-heading').trim(), hero: refHeroUrl, reading: v('ref-reading').trim(),
-      body: v('ref-body'), author: v('ref-author').trim(), photos: refPhotos });
+      body: v('ref-body'), author: v('ref-author').trim(), photos: refPhotos, linkUrl: v('ref-link').trim(), linkLabel: v('ref-link-label').trim() });
     const d = document.getElementById('daily-preview');
     if (d) {
       const i = dailyPvIdx;
@@ -5629,7 +5636,7 @@
       if (lbl) lbl.textContent = 'Previewing: ' + (annPvDate(date) || 'Day ' + (i + 1)) + ' — click into another day to switch';
       d.innerHTML = reflectionPreviewHtml({
         kicker: 'DAILY REFLECTION · ' + date, title: v('daily-title-' + i).trim() || 'Daily Reflection', hero: dailyHeroUrls[i],
-        body: v('daily-body-' + i), reading: v('daily-reading-' + i).trim(), music: v('daily-music-' + i).trim() });
+        body: v('daily-body-' + i), reading: v('daily-reading-' + i).trim(), music: v('daily-music-' + i).trim(), linkUrl: v('daily-link-' + i).trim(), linkLabel: v('daily-linklabel-' + i).trim() });
     }
   }
   (function wireReflectionPreview() {
@@ -5637,7 +5644,7 @@
     if (wk) ['input', 'change'].forEach(function(ev) { wk.addEventListener(ev, function(e) { if (e.target && e.target.closest && e.target.closest('.ann-form-col')) renderReflectionPreviews(); }); });
     const dy = document.getElementById('page-daily');
     if (dy) ['input', 'change', 'focusin'].forEach(function(ev) { dy.addEventListener(ev, function(e) {
-      const m = e.target && e.target.id && /^daily-(?:title|body|music)-(\d)$/.exec(e.target.id);
+      const m = e.target && e.target.id && /^daily-(?:title|body|music|link|linklabel)-(\d)$/.exec(e.target.id);
       if (m) dailyPvIdx = parseInt(m[1], 10);
       if (e.target && e.target.closest && e.target.closest('.ann-form-col')) renderReflectionPreviews();
     }); });
@@ -5868,6 +5875,8 @@
     document.getElementById('ref-reading').value = r.reading || '';
     document.getElementById('ref-body').value = r.body || '';
     document.getElementById('ref-liturgical').value = r.liturgicalDate || '';
+    document.getElementById('ref-link').value = r.linkUrl || '';
+    document.getElementById('ref-link-label').value = r.linkLabel || '';
     refHeroUrl = r.heroImageUrl || '';
     refPhotos = (r.photos || []).map(function(p) { return { kind: 'picture', url: p.url, caption: p.caption || '', w: p.w || 0, h: p.h || 0 }; });
     renderReflectionHeroes(); renderRefPhotos();
@@ -5905,7 +5914,7 @@
         .sort((a,b) => (gf(a,'publishAt')||'').localeCompare(gf(b,'publishAt')||''));
       if(liveDocs.length>0){
         const r=liveDocs[0];
-        window._liveReflection = {reading: gf(r,'reading'), title: gf(r,'heading'), author: gf(r,'author'), body: gf(r,'body'), liturgicalDate: gf(r,'liturgicalDate'), publishAt: gf(r,'publishAt'), heroImageUrl: gf(r,'heroImageUrl'), photos: reflectionPhotosFromDoc(r)};
+        window._liveReflection = {reading: gf(r,'reading'), title: gf(r,'heading'), author: gf(r,'author'), body: gf(r,'body'), liturgicalDate: gf(r,'liturgicalDate'), publishAt: gf(r,'publishAt'), heroImageUrl: gf(r,'heroImageUrl'), linkUrl: gf(r,'linkUrl'), linkLabel: gf(r,'linkLabel'), photos: reflectionPhotosFromDoc(r)};
         if(currentEl) currentEl.innerHTML = renderReflectionCard(r, true);
       } else {
         window._liveReflection = null;
@@ -5914,7 +5923,7 @@
       if(futureDocs.length>0){
         if(scheduledCard) scheduledCard.style.display='block';
         if(scheduledEl) scheduledEl.innerHTML = renderReflectionCard(futureDocs[0], false);
-        window._scheduledReflection = {reading: gf(futureDocs[0],'reading'), id: docId(futureDocs[0]), title: gf(futureDocs[0],'heading'), author: gf(futureDocs[0],'author'), body: gf(futureDocs[0],'body'), liturgicalDate: gf(futureDocs[0],'liturgicalDate'), publishAt: gf(futureDocs[0],'publishAt'), heroImageUrl: gf(futureDocs[0],'heroImageUrl'), photos: reflectionPhotosFromDoc(futureDocs[0])};
+        window._scheduledReflection = {reading: gf(futureDocs[0],'reading'), id: docId(futureDocs[0]), title: gf(futureDocs[0],'heading'), author: gf(futureDocs[0],'author'), body: gf(futureDocs[0],'body'), liturgicalDate: gf(futureDocs[0],'liturgicalDate'), publishAt: gf(futureDocs[0],'publishAt'), heroImageUrl: gf(futureDocs[0],'heroImageUrl'), linkUrl: gf(futureDocs[0],'linkUrl'), linkLabel: gf(futureDocs[0],'linkLabel'), photos: reflectionPhotosFromDoc(futureDocs[0])};
       } else {
         window._scheduledReflection = null;
         if(scheduledCard) scheduledCard.style.display='none';
@@ -5952,6 +5961,10 @@
     const liturgicalDate=document.getElementById('ref-liturgical').value.trim();
     const reading=document.getElementById('ref-reading').value.trim();
     if(!heading||!body){showToast('Please fill in title and text.','error');return;}
+    const refLinkRaw=document.getElementById('ref-link').value.trim();
+    const refLinkUrl=normalizeAnnLink(refLinkRaw);
+    if(refLinkRaw && refLinkUrl===null){showToast('That link does not look right. It should start with https://','error');return;}
+    const refLinkLabel=document.getElementById('ref-link-label').value.trim().slice(0,30);
     // Compute the target Saturday 3pm Arizona time (UTC-7, no DST), entirely in UTC terms
     // so this is correct regardless of the poster's device timezone or time of day.
     // If it's currently Saturday before 2:59pm AZ, target TODAY at 3pm.
@@ -5994,7 +6007,7 @@
       // The Sunday this reflection is for = the Saturday it publishes (Arizona date) + 1 day; the app uses it to link to that day's readings.
       const sun = new Date(new Date(publishAt).getTime() - 7 * 3600 * 1000 + 24 * 3600 * 1000);
       const readingDate = sun.getUTCFullYear() + '-' + String(sun.getUTCMonth() + 1).padStart(2, '0') + '-' + String(sun.getUTCDate()).padStart(2, '0');
-      await fs_post_strict('weeklyReflection',{reading:{stringValue:reading},readingDate:{stringValue:readingDate},heading:{stringValue:heading},subtitle:{stringValue:heading},fullTitle:{stringValue:heading},author:{stringValue:author},body:{stringValue:body},liturgicalDate:{stringValue:liturgicalDate},publishAt:{stringValue:publishAt},link:{stringValue:''},heroImageUrl:{stringValue:refHeroUrl||''},photos:{arrayValue:{values:refPhotosToFs()}},updatedAt:{stringValue:new Date().toISOString()}});
+      await fs_post_strict('weeklyReflection',{reading:{stringValue:reading},readingDate:{stringValue:readingDate},heading:{stringValue:heading},subtitle:{stringValue:heading},fullTitle:{stringValue:heading},author:{stringValue:author},body:{stringValue:body},liturgicalDate:{stringValue:liturgicalDate},publishAt:{stringValue:publishAt},link:{stringValue:''},linkUrl:{stringValue:refLinkUrl||''},linkLabel:{stringValue:refLinkLabel},heroImageUrl:{stringValue:refHeroUrl||''},photos:{arrayValue:{values:refPhotosToFs()}},updatedAt:{stringValue:new Date().toISOString()}});
       document.getElementById('ref-success').style.display='block';
       showToast('Reflection scheduled!','success');
       setTimeout(()=>{document.getElementById('ref-success').style.display='none';},4000);
@@ -6059,6 +6072,8 @@
         '</div>' +
         '<textarea class="form-textarea" id="daily-body-' + i + '" placeholder="Paste reflection text here..." style="min-height:100px;" onpaste="handleSmartPaste(event)"></textarea>' +
         '<input type="text" class="form-input" id="daily-music-' + i + '" placeholder="YouTube music link (optional) - e.g. https://youtu.be/XXXXX" style="margin-top:8px;" />' +
+        '<input type="text" class="form-input" id="daily-link-' + i + '" placeholder="Link button URL (optional) - e.g. https://saintroseanthem.org" style="margin-top:8px;" />' +
+        '<input type="text" class="form-input" id="daily-linklabel-' + i + '" maxlength="30" placeholder="Button text (optional) - blank = Learn More" style="margin-top:8px;" />' +
         '<div style="margin-top:10px;"><div id="daily-hero-current-' + i + '"></div>' +
         '<label class="btn btn-outline btn-sm" style="cursor:pointer;display:inline-block;">Add hero image (optional)<input type="file" accept="image/*" style="display:none;" onchange="pickReflectionHero(this,\'daily\',' + i + ')" /></label></div>' +
         '</div>';
@@ -6080,6 +6095,8 @@
           document.getElementById('daily-body-' + i).value = gf(match,'body') || '';
           const musicEl = document.getElementById('daily-music-' + i);
           if (musicEl) musicEl.value = gf(match,'musicUrl') || '';
+          const linkEl = document.getElementById('daily-link-' + i); if (linkEl) linkEl.value = gf(match,'linkUrl') || '';
+          const linkLabelEl = document.getElementById('daily-linklabel-' + i); if (linkLabelEl) linkLabelEl.value = gf(match,'linkLabel') || '';
           dailyHeroUrls[i] = gf(match,'heroImageUrl') || '';
         }
       }
@@ -6985,6 +7002,10 @@
       const reading = readingEl ? readingEl.value.trim() : '';
       if (!body) continue;
       attempted++;
+      const linkRaw = (document.getElementById('daily-link-' + i) || {value:''}).value.trim();
+      const linkUrl = normalizeAnnLink(linkRaw);
+      const linkLabel = (document.getElementById('daily-linklabel-' + i) || {value:''}).value.trim().slice(0,30);
+      if (linkRaw && linkUrl === null) { lastError = new Error('The link for ' + date + ' does not look right. It should start with https://'); showToast(lastError.message, 'error'); continue; }
       try {
         const existing = await fs_get('scheduledReflections');
         for (const doc of (existing.documents||[]).filter(function(d){ return gf(d,'date')===date; })) {
@@ -6997,6 +7018,8 @@
           musicUrl:{stringValue:musicUrl},
           reading:{stringValue:reading},
           heroImageUrl:{stringValue:dailyHeroUrls[i]||''},
+          linkUrl:{stringValue:linkUrl||''},
+          linkLabel:{stringValue:linkLabel},
           postedBy:{stringValue:'Parish Staff'},
           createdAt:{stringValue:new Date().toISOString()}
         });
@@ -7026,7 +7049,7 @@
       const musicUrl = gf(doc,'musicUrl') || '';
       const id = doc.name.split('/').pop();
       return '<div style="padding:12px 0;border-bottom:0.5px solid var(--linen);display:flex;justify-content:space-between;align-items:flex-start;">' +
-        '<div><div style="font-family:Cinzel,serif;font-size:13px;color:var(--burgundy);">' + date + (musicUrl ? ' &middot; Music' : '') + (gf(doc,'heroImageUrl') ? ' &middot; Hero' : '') + '</div>' +
+        '<div><div style="font-family:Cinzel,serif;font-size:13px;color:var(--burgundy);">' + date + (musicUrl ? ' &middot; Music' : '') + (gf(doc,'heroImageUrl') ? ' &middot; Hero' : '') + (gf(doc,'linkUrl') ? ' &middot; Link' : '') + '</div>' +
         '<div style="font-size:15px;color:var(--soil);margin-top:2px;">' + title + '</div>' +
         '<div style="font-size:12px;color:var(--dusty-rose);margin-top:2px;">' + body.substring(0,80) + (body.length>80?'...':'') + '</div></div>' +
         '<button onclick="deleteScheduled(\'' + id + '\')" style="background:none;border:none;color:#CC3333;cursor:pointer;font-size:13px;padding:4px 8px;">Delete</button>' +
@@ -7053,6 +7076,10 @@
     const title = titleEl ? titleEl.value.trim() : '';
     const body = bodyEl.value.trim();
     const musicUrl = musicEl ? musicEl.value.trim() : '';
+    const linkRaw0 = (document.getElementById('daily-link-0') || {value:''}).value.trim();
+    const linkUrl0 = normalizeAnnLink(linkRaw0);
+    if (linkRaw0 && linkUrl0 === null) { showToast('That link does not look right. It should start with https://', 'error'); return; }
+    const linkLabel0 = (document.getElementById('daily-linklabel-0') || {value:''}).value.trim().slice(0,30);
     try {
       const existing = await fs_get('dailyReflection');
       for (const doc of (existing.documents || [])) { await fs_delete(doc.name.split('/documents/parishes/saint-rose-anthem/')[1]); }
@@ -7063,6 +7090,8 @@
         musicUrl: {stringValue: musicUrl},
         reading: {stringValue: readingEl0 ? readingEl0.value.trim() : ''},
         heroImageUrl: {stringValue: dailyHeroUrls[0] || ''},
+        linkUrl: {stringValue: linkUrl0 || ''},
+        linkLabel: {stringValue: linkLabel0},
         postedBy: {stringValue: 'Parish Staff'},
         createdAt: {stringValue: new Date().toISOString()}
       });
