@@ -1775,6 +1775,17 @@
         </div>
         <div class="card">
           <div class="card-title">Pastoral Council</div>
+          <div class="form-group" style="background:var(--sand);border-radius:10px;padding:14px;margin-bottom:16px;">
+            <label class="form-label">Message from the Chair</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Shown at the top of this council in the app, with the date it was posted. One message at a time: posting a new one replaces the old one. Add the full report as a PDF on the Ministry Documents page (choose this council).</div>
+            <textarea class="form-input" id="council-pastoral-chairmsg" rows="6" placeholder="Write the chair's message here..."></textarea>
+            <input type="text" class="form-input" id="council-pastoral-chairname" placeholder="From (e.g. Michael Smith, Chair)" style="margin-top:8px;" />
+            <div id="council-pastoral-chairposted" style="font-size:12px;color:var(--dusty-rose);margin-top:6px;"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="postChairMessage('pastoral')">Post Message</button>
+              <button class="btn btn-outline btn-sm" onclick="clearChairMessage('pastoral')">Remove Message</button>
+            </div>
+          </div>
           <div class="form-group"><label class="form-label">Mission</label><textarea class="form-input" id="council-pastoral-mission" rows="3"></textarea></div>
           <div class="form-group"><label class="form-label">Meeting Schedule</label><input type="text" class="form-input" id="council-pastoral-schedule" placeholder="e.g. Second Tuesday of the month, 6:30 PM" /></div>
           <div class="form-group"><label class="form-label">Contact Person Name</label><input type="text" class="form-input" id="council-pastoral-contactname" placeholder="e.g. Jane Smith" /></div>
@@ -1792,6 +1803,17 @@
         </div>
         <div class="card">
           <div class="card-title">Finance Council</div>
+          <div class="form-group" style="background:var(--sand);border-radius:10px;padding:14px;margin-bottom:16px;">
+            <label class="form-label">Message from the Chair</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Shown at the top of this council in the app, with the date it was posted. One message at a time: posting a new one replaces the old one. Add the full report as a PDF on the Ministry Documents page (choose this council).</div>
+            <textarea class="form-input" id="council-finance-chairmsg" rows="6" placeholder="Write the chair's message here..."></textarea>
+            <input type="text" class="form-input" id="council-finance-chairname" placeholder="From (e.g. Michael Smith, Chair)" style="margin-top:8px;" />
+            <div id="council-finance-chairposted" style="font-size:12px;color:var(--dusty-rose);margin-top:6px;"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="postChairMessage('finance')">Post Message</button>
+              <button class="btn btn-outline btn-sm" onclick="clearChairMessage('finance')">Remove Message</button>
+            </div>
+          </div>
           <div class="form-group"><label class="form-label">Mission</label><textarea class="form-input" id="council-finance-mission" rows="3"></textarea></div>
           <div class="form-group"><label class="form-label">Meeting Schedule</label><input type="text" class="form-input" id="council-finance-schedule" placeholder="e.g. Third Monday of the month, 6:00 PM" /></div>
           <div class="form-group"><label class="form-label">Contact Person Name</label><input type="text" class="form-input" id="council-finance-contactname" placeholder="e.g. Jane Smith" /></div>
@@ -1809,6 +1831,17 @@
         </div>
         <div class="card">
           <div class="card-title">Development Council</div>
+          <div class="form-group" style="background:var(--sand);border-radius:10px;padding:14px;margin-bottom:16px;">
+            <label class="form-label">Message from the Chair</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Shown at the top of this council in the app, with the date it was posted. One message at a time: posting a new one replaces the old one. Add the full report as a PDF on the Ministry Documents page (choose this council).</div>
+            <textarea class="form-input" id="council-development-chairmsg" rows="6" placeholder="Write the chair's message here..."></textarea>
+            <input type="text" class="form-input" id="council-development-chairname" placeholder="From (e.g. Michael Smith, Chair)" style="margin-top:8px;" />
+            <div id="council-development-chairposted" style="font-size:12px;color:var(--dusty-rose);margin-top:6px;"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="postChairMessage('development')">Post Message</button>
+              <button class="btn btn-outline btn-sm" onclick="clearChairMessage('development')">Remove Message</button>
+            </div>
+          </div>
           <div class="form-group"><label class="form-label">Mission</label><textarea class="form-input" id="council-development-mission" rows="3"></textarea></div>
           <div class="form-group"><label class="form-label">Meeting Schedule</label><input type="text" class="form-input" id="council-development-schedule" placeholder="e.g. First Wednesday of the month, 6:00 PM" /></div>
           <div class="form-group"><label class="form-label">Contact Person Name</label><input type="text" class="form-input" id="council-development-contactname" placeholder="e.g. Jane Smith" /></div>
@@ -10018,7 +10051,10 @@
     // staff and admins see them all.
     const isLeaderOnly = !!(currentClaims && currentClaims.role === 'ministry');
     const mine = isLeaderOnly ? myMinistries() : null;
-    const choices = ministryRegistry.filter(function(m) { return !mine || mine.indexOf(m.id) >= 0; });
+    // The three councils keep their reports here too (same list the website Documents page shows).
+    const councilChoices = [{id:'pastoralCouncil',name:'Pastoral Council'},{id:'financeCouncil',name:'Finance Council'},{id:'developmentCouncil',name:'Development Council'}];
+    const choices = ministryRegistry.concat(councilChoices.filter(function(c) { return !ministryRegistry.some(function(m) { return m.id === c.id; }); }))
+      .filter(function(m) { return !mine || mine.indexOf(m.id) >= 0; });
     sel.innerHTML = (choices.length === 1 ? '' : '<option value="">— choose a ministry —</option>') +
       choices.map(function(m) {
         return '<option value="' + escAttr(m.id) + '">' + escHtml(m.name) + '</option>';
@@ -10045,7 +10081,7 @@
       if (listTitle) listTitle.textContent = '📋 Documents';
       return;
     }
-    const mName = (ministryRegistry.find(function(m) { return m.id === ministryId; }) || {}).name || ministryId;
+    const mName = (ministryRegistry.find(function(m) { return m.id === ministryId; }) || {}).name || (ONBOARD_COUNCIL_LABELS[ministryId]) || ministryId;
     if (listTitle) listTitle.textContent = '📋 ' + mName + ' Documents';
     listEl.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Loading...</div>';
     try {
@@ -11404,6 +11440,9 @@
         document.getElementById('council-' + which + '-schedule').value = gf(res, 'meetingSchedule');
         document.getElementById('council-' + which + '-contactname').value = gf(res, 'contactName');
         document.getElementById('council-' + which + '-contactemail').value = gf(res, 'contactEmail');
+        document.getElementById('council-' + which + '-chairmsg').value = gf(res, 'chairMessage');
+        document.getElementById('council-' + which + '-chairname').value = gf(res, 'chairMessageBy');
+        showChairPosted(which, gf(res, 'chairMessageAt'), gf(res, 'chairMessage'));
         councilMembers[which] = (res.fields?.members?.arrayValue?.values || []).map((v, idx) => ({
           name: v.mapValue?.fields?.name?.stringValue || '',
           role: v.mapValue?.fields?.role?.stringValue || '',
@@ -11419,6 +11458,47 @@
       }
       renderCouncilMemberRows(which);
     }
+  }
+  // Message from the Chair. Stored on the council's own doc (siteContent/<councilId>) as
+  // chairMessage / chairMessageBy / chairMessageAt. Saved on its own so it never touches the
+  // mission, roster or contact fields (a chair is allowed to change only these three).
+  function showChairPosted(which, at, msg) {
+    const el = document.getElementById('council-' + which + '-chairposted');
+    if (!el) return;
+    if (!msg) { el.textContent = 'No message is showing in the app.'; return; }
+    const d = at ? new Date(at) : null;
+    el.textContent = 'Showing in the app' + (d && !isNaN(d) ? ', posted ' + d.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : '') + '.';
+  }
+  async function postChairMessage(which) {
+    const msg = document.getElementById('council-' + which + '-chairmsg').value.trim();
+    const by = document.getElementById('council-' + which + '-chairname').value.trim();
+    if (!msg) { showToast('Write a message first, or use Remove Message.', 'error'); return; }
+    const at = new Date().toISOString();
+    try {
+      const out = await fs_patch('siteContent/' + COUNCIL_DOC_IDS[which], {
+        chairMessage: { stringValue: msg },
+        chairMessageBy: { stringValue: by },
+        chairMessageAt: { stringValue: at },
+      });
+      if (out && out.error) throw new Error(out.error.message || 'save failed');
+      showChairPosted(which, at, msg);
+      showToast('Message from the Chair posted.', 'success');
+    } catch (e) { showToast('Could not post the message.', 'error'); }
+  }
+  async function clearChairMessage(which) {
+    if (!confirm('Remove the Message from the Chair for the ' + COUNCIL_LABELS[which] + ' Council? It will disappear from the app.')) return;
+    try {
+      const out = await fs_patch('siteContent/' + COUNCIL_DOC_IDS[which], {
+        chairMessage: { stringValue: '' },
+        chairMessageBy: { stringValue: '' },
+        chairMessageAt: { stringValue: '' },
+      });
+      if (out && out.error) throw new Error(out.error.message || 'save failed');
+      document.getElementById('council-' + which + '-chairmsg').value = '';
+      document.getElementById('council-' + which + '-chairname').value = '';
+      showChairPosted(which, '', '');
+      showToast('Message removed.', 'success');
+    } catch (e) { showToast('Could not remove the message.', 'error'); }
   }
   async function saveCouncil(which) {
     const fields = {
