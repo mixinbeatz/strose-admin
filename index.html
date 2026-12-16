@@ -436,11 +436,17 @@
         <div class="nav-item staff-only" onclick="showPage('parish-staff',this);loadParishStaff()"><span class="nav-icon">👥</span> Parish Staff Directory</div>
         <div class="nav-item owner-admin-only" style="display:none" onclick="showPage('whats-new',this);loadWhatsNew()"><span class="nav-icon">✨</span> What's New Tags</div>
         <div class="nav-item staff-only" onclick="showPage('councils',this);loadCouncils()"><span class="nav-icon">⛪</span> Pastoral, Finance &amp; Development Council</div>
+        <div class="nav-item owner-admin-only" style="display:none" onclick="showPage('council-chair',this);loadCouncilChair()"><span class="nav-icon">🪑</span> Council Chair View</div>
         <div class="nav-item staff-only" onclick="showPage('ministry-documents',this);loadMinistryDocuments()"><span class="nav-icon">📄</span> Ministry Documents</div>
         <div class="nav-item staff-only" onclick="showPage('serving-roles',this);loadServingRoles()"><span class="nav-icon">🙌</span> Serving Roles</div>
         <div class="nav-item staff-only" onclick="showPage('signup-forms',this);loadSignupForms()"><span class="nav-icon">📝</span> Forms &amp; Sign-ups</div>
         <div class="nav-item staff-only" onclick="showPage('form-settings',this);loadFormContent()"><span class="nav-icon">⚙️</span> Website Form Settings</div>
       </div>
+
+      <!-- COUNCIL CHAIR (council leads only) -->
+      <div class="nav-item council-chair-only" style="display:none" onclick="showPage('council-chair',this);loadCouncilChair()"><span class="nav-icon">⛪</span> My Council</div>
+      <div class="nav-item council-chair-only" style="display:none" onclick="ccOpenDocs()"><span class="nav-icon">📄</span> Council Documents</div>
+      <div class="nav-item council-chair-only" style="display:none" onclick="openAnnouncementRequest(this)"><span class="nav-icon">📢</span> Request an Announcement</div>
 
       <!-- EVENTS & MINISTRIES -->
       <div class="nav-section-toggle collapsed staff-only ministry-leader" onclick="toggleNavSection(this)"><span>Events &amp; Ministries</span><span class="nav-chevron">▾</span></div>
@@ -1237,6 +1243,43 @@
         <div class="card" style="margin-top:16px;">
           <div class="card-title" id="md-list-title">📋 Documents</div>
           <div id="md-list"><div style="color:var(--dusty-rose);font-size:14px;">Select a ministry above.</div></div>
+        </div>
+      </div>
+
+      <!-- MY COUNCIL (council chairs; admins can open the same screen for any council) -->
+      <div class="page" id="page-council-chair">
+        <div class="card">
+          <div class="card-title" id="cc-title">⛪ My Council</div>
+          <div class="info-box">Everything here appears on your council's page in the Saint Rose app (Parish tab). Post a message to the parish, add reports or other documents, and send the office an announcement to review.</div>
+          <div class="form-group" id="cc-select-wrap" style="display:none">
+            <label class="form-label">Council</label>
+            <select class="form-select" id="cc-council" onchange="loadCouncilChair()">
+              <option value="pastoralCouncil">Pastoral Council</option>
+              <option value="financeCouncil">Finance Council</option>
+              <option value="developmentCouncil">Development Council</option>
+            </select>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">Message from the Chair</div>
+          <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Shown at the top of your council in the app, with the date it was posted. One message at a time: posting a new one replaces the old one.</div>
+          <textarea class="form-input" id="cc-msg" rows="8" placeholder="Write your message to the parish here..."></textarea>
+          <input type="text" class="form-input" id="cc-by" placeholder="From (e.g. Michael Smith, Chair)" style="margin-top:8px;" />
+          <div id="cc-posted" style="font-size:12px;color:var(--dusty-rose);margin-top:6px;"></div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="ccPostMessage()">Post Message</button>
+            <button class="btn btn-outline btn-sm" onclick="ccClearMessage()">Remove Message</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">Documents &amp; Reports</div>
+          <div style="font-size:13px;color:var(--soil);margin-bottom:10px;">Upload a PDF (a report, minutes, a handout). The newest one becomes the "Read the full report" button in the app, and all of them are listed on the parish website's Documents page.</div>
+          <button class="btn btn-primary btn-sm" onclick="ccOpenDocs()">Add or manage documents</button>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">Announcements</div>
+          <div style="font-size:13px;color:var(--soil);margin-bottom:10px;">Build an announcement just as you want parishioners to see it. It goes to the parish office to review and post.</div>
+          <button class="btn btn-primary btn-sm" onclick="ccRequestAnnouncement()">📢 Request an Announcement</button>
         </div>
       </div>
 
@@ -3177,12 +3220,15 @@
     document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = 'Dashboard';
 
-    document.querySelectorAll('.ministry-only, .staff-only, .cheyanne-only, .ministry-leader, .owner-admin-only').forEach(el => {
+    // A council chair is a ministry-role account whose active "ministry" is one of the three councils.
+    const isCouncilChair = isMinistry && !!myCouncilId();
+    document.querySelectorAll('.ministry-only, .staff-only, .cheyanne-only, .ministry-leader, .owner-admin-only, .council-chair-only').forEach(el => {
       var show = false;
       if (el.classList.contains('staff-only') && isMatt) show = true;
       if (el.classList.contains('cheyanne-only') && isCheyanne) show = true;
       if (el.classList.contains('ministry-leader') && isMinistry && (!el.dataset.ministry || myMins.indexOf(el.dataset.ministry) >= 0)) show = true;
-      if (el.classList.contains('ministry-only') && !el.classList.contains('ministry-leader') && isMinistry && !MINISTRIES_WITH_DEDICATED_PAGES.includes(ministryId)) show = true;
+      if (el.classList.contains('ministry-only') && !el.classList.contains('ministry-leader') && isMinistry && !isCouncilChair && !MINISTRIES_WITH_DEDICATED_PAGES.includes(ministryId)) show = true;
+      if (el.classList.contains('council-chair-only') && isCouncilChair) show = true;
       if (el.classList.contains('owner-admin-only') && isOwnerOrAdmin) show = true;
       el.style.display = show ? '' : 'none';
     });
@@ -3190,6 +3236,8 @@
     renderMinistrySwitcher();
     if (isMinistry && MINISTRIES_WITH_DEDICATED_PAGES.includes(ministryId)) {
       if (ministryId === 'mens') { showPage('mens-ministry', document.querySelector('.ministry-leader[data-ministry="mens"]')); loadMensMinistry(); loadMensCurrentPost(); }
+    } else if (isCouncilChair) {
+      showPage('council-chair', document.querySelector('.council-chair-only.nav-item')); loadCouncilChair();
     } else if (isMinistry) {
       showPage('ministry-post', document.querySelector('.ministry-only.nav-item')); loadMinistryPosts();
     } else if (isCheyanne) {
@@ -3401,7 +3449,7 @@
     if(el) el.classList.add('active');
     window.scrollTo(0,0);
     closeSidebar();
-    const titles = {rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide'};
+    const titles = {rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','council-chair':'My Council'};
     document.getElementById('page-title').textContent = titles[id]||id;
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = titles[id]||id;
     _portalPage = id;
@@ -5361,7 +5409,7 @@
   async function submitAnnouncementRequest(d) {
     const claims = currentClaims || {};
     const email = (claims.email || '').toLowerCase();
-    const ministry = window._annRequestMinistryName || (MINISTRY_NAME_MAP[activeMinistry()] || 'Ministry');
+    const ministry = window._annRequestMinistryName || (MINISTRY_NAME_MAP[activeMinistry()] || ONBOARD_COUNCIL_LABELS[activeMinistry()] || 'Ministry');
     const submittedBy = STAFF_NAME_MAP[email] || STAFF_NAME_MAP[currentUser] || email || 'Ministry Leader';
     try {
       await fs_post_strict('announcementRequests', Object.assign({
@@ -6321,7 +6369,7 @@
     document.getElementById('ol-welcome-letter-box').style.display = 'none';
   }
   function ministryDisplayName(id) {
-    return MINISTRY_NAME_MAP[id] || (id.charAt(0).toUpperCase() + id.slice(1) + ' Ministry');
+    return MINISTRY_NAME_MAP[id] || (typeof ONBOARD_COUNCIL_LABELS !== 'undefined' && ONBOARD_COUNCIL_LABELS[id]) || (id.charAt(0).toUpperCase() + id.slice(1) + ' Ministry');
   }
 
   // ── ONBOARD COUNCIL LEAD ──
@@ -6370,6 +6418,8 @@
           '',
           'Nothing to set up -- next time you open the app and go to the Me tab, you\'ll see a "Council Inquiries" panel with any questions parishioners have sent to the ' + councilLabel + '. You can reply with a one-tap "we\'ll discuss this at the next meeting" or type a custom answer, and the person who asked gets your reply in the app.',
           '',
+          'You can also sign in at portal.saintroseanthem.org (same email and password) to post a Message from the Chair that shows on your council\'s page in the app, upload reports and other documents, and send the office an announcement to review and post.',
+          '',
           'Let me know if you have any questions.',
           '',
           'Thanks!',
@@ -6404,6 +6454,8 @@
           'In a separate email from Firebase (noreply@saint-rose-anthem.firebaseapp.com), you will get a link to set a password for the account we just created for you (' + email + '). That is not spam.',
           '',
           'Once your password is set, sign in with that email inside the Saint Rose app (Me tab). You will then see a "Council Inquiries" panel with questions parishioners have sent to the ' + councilLabel + ', where you can reply -- either with a one-tap "we will discuss this at the next meeting" or a custom answer.',
+          '',
+          'You can also sign in at portal.saintroseanthem.org (same email and password) to post a Message from the Chair that shows on your council\'s page in the app, upload reports and other documents, and send the office an announcement to review and post.',
           '',
           'Let me know if you have any trouble getting in.',
           '',
@@ -11459,6 +11511,71 @@
       renderCouncilMemberRows(which);
     }
   }
+  // ── MY COUNCIL ── the chair's own screen (same message fields as the Councils page above).
+  const CC_COUNCILS = ['pastoralCouncil', 'financeCouncil', 'developmentCouncil'];
+  function myCouncilId() { const a = activeMinistry(); return CC_COUNCILS.indexOf(a) >= 0 ? a : ''; }
+  function isCouncilChairUser() { return !!(currentClaims && currentClaims.role === 'ministry' && myCouncilId()); }
+  function ccCouncilId() {
+    if (isCouncilChairUser()) return myCouncilId();
+    const sel = document.getElementById('cc-council');
+    return (sel && sel.value) || 'pastoralCouncil';
+  }
+  async function loadCouncilChair() {
+    const wrap = document.getElementById('cc-select-wrap');
+    if (wrap) wrap.style.display = isCouncilChairUser() ? 'none' : '';
+    const id = ccCouncilId();
+    document.getElementById('cc-title').textContent = '⛪ ' + (ONBOARD_COUNCIL_LABELS[id] || 'My Council');
+    document.getElementById('cc-msg').value = '';
+    document.getElementById('cc-by').value = '';
+    document.getElementById('cc-posted').textContent = '';
+    try {
+      const res = await fs_get('siteContent/' + id);
+      document.getElementById('cc-msg').value = gf(res, 'chairMessage');
+      document.getElementById('cc-by').value = gf(res, 'chairMessageBy');
+      ccShowPosted(gf(res, 'chairMessageAt'), gf(res, 'chairMessage'));
+    } catch (e) { ccShowPosted('', ''); }
+  }
+  function ccShowPosted(at, msg) {
+    const el = document.getElementById('cc-posted');
+    if (!el) return;
+    if (!msg) { el.textContent = 'No message is showing in the app.'; return; }
+    const d = at ? new Date(at) : null;
+    el.textContent = 'Showing in the app' + (d && !isNaN(d) ? ', posted ' + d.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : '') + '.';
+  }
+  async function ccPostMessage() {
+    const id = ccCouncilId();
+    const msg = document.getElementById('cc-msg').value.trim();
+    const by = document.getElementById('cc-by').value.trim();
+    if (!msg) { showToast('Write a message first, or use Remove Message.', 'error'); return; }
+    const at = new Date().toISOString();
+    try {
+      const out = await fs_patch('siteContent/' + id, { chairMessage: { stringValue: msg }, chairMessageBy: { stringValue: by }, chairMessageAt: { stringValue: at } });
+      if (out && out.error) throw new Error(out.error.message || 'save failed');
+      ccShowPosted(at, msg);
+      showToast('Message posted.', 'success');
+    } catch (e) { showToast('Could not post the message.', 'error'); }
+  }
+  async function ccClearMessage() {
+    const id = ccCouncilId();
+    if (!confirm('Remove your message? It will disappear from the app.')) return;
+    try {
+      const out = await fs_patch('siteContent/' + id, { chairMessage: { stringValue: '' }, chairMessageBy: { stringValue: '' }, chairMessageAt: { stringValue: '' } });
+      if (out && out.error) throw new Error(out.error.message || 'save failed');
+      document.getElementById('cc-msg').value = '';
+      document.getElementById('cc-by').value = '';
+      ccShowPosted('', '');
+      showToast('Message removed.', 'success');
+    } catch (e) { showToast('Could not remove the message.', 'error'); }
+  }
+  async function ccOpenDocs() {
+    const id = isCouncilChairUser() ? myCouncilId() : (document.getElementById('cc-council') || {}).value;
+    showPage('ministry-documents', null);
+    await loadMinistryDocuments();
+    const sel = document.getElementById('md-ministry');
+    if (sel && id && sel.value !== id) { sel.value = id; loadMinistryDocuments(); }
+  }
+  function ccRequestAnnouncement() { openAnnouncementRequest(null, ONBOARD_COUNCIL_LABELS[ccCouncilId()] || ''); }
+
   // Message from the Chair. Stored on the council's own doc (siteContent/<councilId>) as
   // chairMessage / chairMessageBy / chairMessageAt. Saved on its own so it never touches the
   // mission, roster or contact fields (a chair is allowed to change only these three).
