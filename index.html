@@ -13032,7 +13032,7 @@
         : 'Currently no expiry — leave as is to keep it, or pick one.';
       document.querySelector('#page-announcement .card-title').textContent = '✏️ Edit Announcement';
       document.querySelector('[onclick="postAnnouncement()"]').textContent = 'Update Announcement';
-      const _nw = document.getElementById('ann-notify-wrap'); if (_nw) _nw.style.display = 'none';
+      const _nw = document.getElementById('ann-notify-wrap'); if (_nw) _nw.style.display = '';
       window.scrollTo(0, 0);
       showToast('Editing — make changes and click Update.', 'success');
     } catch (e) { showToast('Error opening announcement: ' + e.message, 'error'); }
