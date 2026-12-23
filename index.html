@@ -1008,10 +1008,16 @@
               <textarea class="form-textarea" id="ann-req-note" style="min-height:70px;" placeholder="Anything the office should know, e.g. the date it needs to be out by"></textarea>
             </div>
           </div>
+          <div class="form-group" id="ann-resend-wrap" style="display:none;background:var(--linen);border-radius:8px;padding:10px 12px;">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
+              <input type="checkbox" id="ann-resend" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
+              <span><strong>Resend: move to the top of the Home screen</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Puts this announcement first in the app. Check "Send a push notification" below as well if you want phones to chime again. Leave both unchecked to just save your edits.</span></span>
+            </label>
+          </div>
           <div class="form-group" id="ann-notify-wrap">
             <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;">
               <input type="checkbox" id="ann-notify" style="margin-top:4px;width:18px;height:18px;flex-shrink:0;" />
-              <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Leave unchecked to post quietly: it appears in the app's Announcements with no alert on phones. Check it only when you want phones to chime. Applies to new posts only; editing never re-sends.</span></span>
+              <span><strong>Send a push notification</strong><br><span style="font-size:12px;color:var(--dusty-rose);">Leave unchecked to post quietly: it appears in the app's Announcements with no alert on phones. Check it only when you want phones to chime. When editing, it only sends if you also check Resend above.</span></span>
             </label>
           </div>
           <div class="form-group" id="ann-rsvp-wrap">
@@ -5459,7 +5465,7 @@
   function setAnnRequestMode(on) {
     window._annRequestMode = !!on;
     if (!on) window._annRequestMinistryName = '';
-    window._editingAnnouncementId = null; window._editingAnnouncementExpiry = null;
+    window._editingAnnouncementId = null; window._editingAnnouncementExpiry = null; syncAnnResendRow();
     if (typeof currentExpiry !== 'undefined' && currentExpiry === 'keep') currentExpiry = 'week';
     const ex = document.getElementById('ann-request-extras'); if (ex) ex.style.display = on ? '' : 'none';
     const ac = document.getElementById('ann-active-card'); if (ac) ac.style.display = on ? 'none' : '';
@@ -5624,9 +5630,20 @@
     if (window._annRequestMode) { await submitAnnouncementRequest({title, body, linkUrl, linkLabel, expiresAt, extras}); return; }
     try {
       if (window._editingAnnouncementId) {
+        const _wantResend = !!(document.getElementById('ann-resend')||{checked:false}).checked;
+        const _wantPush = !!(document.getElementById('ann-notify')||{checked:false}).checked;
+        if (_wantPush && !_wantResend) { showToast('To send a notification, also check "Resend" at the top of the options.','error'); return; }
+        const _editId = window._editingAnnouncementId;
         await fs_patch_strict('announcements/' + window._editingAnnouncementId, Object.assign({title:{stringValue:title},body:{stringValue:body},linkUrl:{stringValue:linkUrl},linkLabel:{stringValue:linkLabel},expiresAt:{stringValue:expiresAt||''}}, extras));
+        let _msg = 'Announcement updated!';
+        if (_wantResend) {
+          await moveAnnouncementToTop(_editId);
+          if (_wantPush) { await fs_patch('announcements/' + _editId, { notify: { booleanValue: true }, resendAt: { stringValue: new Date().toISOString() } }); _msg = 'Updated, moved to the top, and notification sent!'; }
+          else _msg = 'Updated and moved to the top (no notification).';
+        }
         resetAnnouncementForm();
-        showToast('Announcement updated!','success');
+        const _rs = document.getElementById('ann-resend'); if (_rs) _rs.checked = false;
+        showToast(_msg,'success');
       } else {
         await fs_post_strict('announcements',Object.assign({title:{stringValue:title},body:{stringValue:body},linkUrl:{stringValue:linkUrl},linkLabel:{stringValue:linkLabel},postedBy:{stringValue:'Parish Staff'},expiresAt:{stringValue:expiresAt||''},createdAt:{stringValue:new Date().toISOString()},notify:{booleanValue:!!(document.getElementById('ann-notify')||{checked:false}).checked}}, extras));
         showToast(((document.getElementById('ann-notify')||{checked:false}).checked)?'Announcement posted — notification sent!':'Announcement posted quietly (no notification).','success');
@@ -12894,6 +12911,25 @@
       return oa - ob;
     });
   }
+  function syncAnnResendRow() {
+    const w = document.getElementById('ann-resend-wrap'); if (w) w.style.display = window._editingAnnouncementId ? '' : 'none';
+    const c = document.getElementById('ann-resend'); if (c && !window._editingAnnouncementId) c.checked = false;
+  }
+  async function moveAnnouncementToTop(id) {
+    const res = await fs_get_all('announcements');
+    const now = new Date().toISOString();
+    const live = sortLiveAnnouncements((res.documents||[]).filter(d => !d.fields?.expiresAt?.stringValue || d.fields.expiresAt.stringValue > now));
+    const idx = live.findIndex(d => d.name.split('/').pop() === id);
+    if (idx < 0) return false;
+    const moved = live.splice(idx, 1)[0];
+    live.unshift(moved);
+    for (let i = 1; i < live.length; i++) {
+      if (annSortOrder(live[i]) === i + 1) continue;
+      await fs_patch('announcements/' + live[i].name.split('/').pop(), { sortOrder: { integerValue: String(i + 1) } });
+    }
+    await fs_patch('announcements/' + id, { sortOrder: { integerValue: '1' } });
+    return true;
+  }
   async function resendAnnouncement(id) {
     try {
       const res = await fs_get_all('announcements');
@@ -12984,6 +13020,7 @@
       const _rsv = document.getElementById('ann-rsvp'); if (_rsv) _rsv.checked = !!(doc.fields && doc.fields.rsvp && doc.fields.rsvp.booleanValue);
       window._editingAnnouncementId = id;
       window._editingAnnouncementExpiry = exp;
+      syncAnnResendRow();
       // keep the existing expiry unless the editor picks a new one
       document.querySelectorAll('#page-announcement .expiry-chip').forEach(c => c.classList.remove('selected'));
       document.getElementById('custom-expiry').style.display = 'none';
@@ -13053,6 +13090,7 @@
   function resetAnnouncementForm() {
     window._editingAnnouncementId = null;
     window._editingAnnouncementExpiry = null;
+    syncAnnResendRow();
     document.getElementById('ann-title').value = '';
     document.getElementById('ann-body').value = '';
     const _al = document.getElementById('ann-link'); if (_al) _al.value = '';
