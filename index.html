@@ -913,6 +913,20 @@
             </div>
           </div>
           <div class="form-group">
+            <label class="form-label">Email button (optional)</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Adds a button that opens an email to this address, with the announcement title as the subject. Leave blank for no email button. (Shows on phones with the newest app update.)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Email address</label>
+                <input type="email" class="form-input" id="ann-email-address" placeholder="e.g. office@stroseanthem.com" oninput="renderAnnPreview()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Button text</label>
+                <input type="text" class="form-input" id="ann-email-label" maxlength="30" placeholder="Email us" oninput="renderAnnPreview()" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
             <label class="form-label">Hero image (optional)</label>
             <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">A wide picture behind the title at the top of the announcement. The app darkens it gently behind the title so the title stays easy to read. Without one, the title sits on a plain burgundy bar.</div>
             <div id="ann-hero-current"></div>
@@ -1481,6 +1495,22 @@
           <div class="form-group">
             <label class="form-label">Message <span style="color:#8B2635">*</span></label>
             <textarea class="form-input" id="fb-body" rows="4" placeholder="Brief urgent message..."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Call button (optional)</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Adds a button under the message on the Home screen banner that dials this number. Phones that haven't updated the app won't show the buttons, so also put the number in your message.</div>
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Phone number</label><input type="tel" class="form-input" id="fb-call-phone" placeholder="e.g. 623-465-9740" /></div>
+              <div class="form-group"><label class="form-label">Button text</label><input type="text" class="form-input" id="fb-call-label" maxlength="30" placeholder="Call (623) 465-9740" /></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email button (optional)</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Opens an email to this address, with the Fast Blast title as the subject.</div>
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Email address</label><input type="email" class="form-input" id="fb-email-address" placeholder="e.g. office@stroseanthem.com" /></div>
+              <div class="form-group"><label class="form-label">Button text</label><input type="text" class="form-input" id="fb-email-label" maxlength="30" placeholder="Email us" /></div>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label">Show on Home Screen for</label>
@@ -5298,6 +5328,7 @@
     }
     h += '</div><div style="padding:8px 24px 28px;flex-shrink:0;">' +
       (annCallDigits(val('ann-call-phone')).length === 10 ? '<div style="background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">&#128222; ' + escHtml(val('ann-call-label') || ('Call ' + annCallPretty(annCallDigits(val('ann-call-phone'))))) + '</div>' : '') +
+      (annEmailOk(val('ann-email-address')) ? '<div style="background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">&#9993;&#65039; ' + escHtml(val('ann-email-label') || 'Email us') + '</div>' : '') +
       (link ? '<div style="background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">' + escHtml(((document.getElementById('ann-link-label')||{}).value||'').trim() || 'Learn More') + ' →</div>' : '') +
       '<div style="background:#E8DDD0;color:#3D2B2B;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">Close</div></div>';
     el.innerHTML = h;
@@ -5310,9 +5341,26 @@
 
   // Call button: store just the 10 digits (tel: link in the app); show it as (623) 465-9740.
   function annCallDigits(raw) { return String(raw || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); }
+  function annEmailOk(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim()); }
+  // Reads the Call / Email button boxes for a form whose ids start with `pre` ('fb' = Fast Blast).
+  // Returns Firestore fields (all four keys, so a cleared box clears the stored value) or null after a toast.
+  function readContactButtons(pre) {
+    const v = function(id) { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+    const callRaw = v(pre + '-call-phone'), callDigits = annCallDigits(callRaw);
+    if (callRaw && callDigits.length !== 10) { showToast('That phone number does not look right. Use 10 digits, like 623-465-9740.', 'error'); return null; }
+    const mail = v(pre + '-email-address');
+    if (mail && !annEmailOk(mail)) { showToast('That email address does not look right.', 'error'); return null; }
+    return {
+      callPhone: { stringValue: callDigits }, callLabel: { stringValue: callDigits ? v(pre + '-call-label').slice(0, 30) : '' },
+      emailAddress: { stringValue: mail }, emailLabel: { stringValue: mail ? v(pre + '-email-label').slice(0, 30) : '' }
+    };
+  }
+  function clearContactButtons(pre) {
+    ['-call-phone', '-call-label', '-email-address', '-email-label'].forEach(function(sfx) { const el = document.getElementById(pre + sfx); if (el) el.value = ''; });
+  }
   function annCallPretty(d) { return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6); }
   function clearAnnExtras() {
-    ['ann-event-date', 'ann-event-start', 'ann-event-end', 'ann-event-timenote', 'ann-event-location', 'ann-call-phone', 'ann-call-label'].forEach(function(id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['ann-event-date', 'ann-event-start', 'ann-event-end', 'ann-event-timenote', 'ann-event-location', 'ann-call-phone', 'ann-call-label', 'ann-email-address', 'ann-email-label'].forEach(function(id) { const el = document.getElementById(id); if (el) el.value = ''; });
     annPhotos = [];
     renderAnnPhotos();
     annHeroUrl = '';
@@ -5329,6 +5377,8 @@
     document.getElementById('ann-event-location').value = s('eventLocation');
     document.getElementById('ann-call-phone').value = s('callPhone');
     document.getElementById('ann-call-label').value = s('callLabel');
+    document.getElementById('ann-email-address').value = s('emailAddress');
+    document.getElementById('ann-email-label').value = s('emailLabel');
     const arr = (f.photos && f.photos.arrayValue && f.photos.arrayValue.values) || [];
     annPhotos = arr.map(function(v) {
       const pf = (v.mapValue && v.mapValue.fields) || {};
@@ -5356,6 +5406,9 @@
     const callDigits = annCallDigits(callRaw);
     if (callRaw && callDigits.length !== 10) { showToast('That phone number does not look right. Use 10 digits, like 623-465-9740.', 'error'); return null; }
     const callLabel = v('ann-call-label').slice(0, 30);
+    const emailAddr = v('ann-email-address');
+    if (emailAddr && !annEmailOk(emailAddr)) { showToast('That email address does not look right.', 'error'); return null; }
+    const emailLabel = v('ann-email-label').slice(0, 30);
     const photos = annPhotos.filter(function(p) { return p.url; }).map(function(p) {
       if (p.kind === 'picture') {
         const pf = { kind: { stringValue: 'picture' }, url: { stringValue: p.url }, caption: { stringValue: (p.caption || '').trim() } };
@@ -5368,7 +5421,8 @@
       eventDate: { stringValue: date }, eventStartTime: { stringValue: start }, eventEndTime: { stringValue: end },
       eventTimeNote: { stringValue: note }, eventLocation: { stringValue: loc }, heroImageUrl: { stringValue: annHeroUrl || '' },
       photos: { arrayValue: { values: photos } },
-      callPhone: { stringValue: callDigits }, callLabel: { stringValue: callDigits ? callLabel : '' }
+      callPhone: { stringValue: callDigits }, callLabel: { stringValue: callDigits ? callLabel : '' },
+      emailAddress: { stringValue: emailAddr }, emailLabel: { stringValue: emailAddr ? emailLabel : '' }
     };
   }
 
@@ -12168,6 +12222,8 @@
     const durationHours = parseInt(document.getElementById('fb-duration').value, 10);
     const when = document.getElementById('fb-when').value;
     if (!title || !body) { showToast('Title and message are required.', 'error'); return; }
+    const contact = readContactButtons('fb');
+    if (!contact) return;
 
     if (when === 'schedule') {
       const scheduleVal = document.getElementById('fb-schedule-time').value;
@@ -12176,20 +12232,21 @@
       if (sendAt <= new Date()) { showToast('Scheduled time must be in the future.', 'error'); return; }
       if (!confirm('Schedule Fast Blast for ' + sendAt.toLocaleString() + '?\n\n"' + title + '"')) return;
       try {
-        const data = await fs_post_strict('scheduledFastBlast', {
+        const data = await fs_post_strict('scheduledFastBlast', Object.assign({
           title: { stringValue: title },
           body: { stringValue: body },
           durationHours: { integerValue: durationHours },
           sendAt: { stringValue: sendAt.toISOString() },
           postedBy: { stringValue: document.getElementById('logged-in-user').textContent },
           createdAt: { stringValue: new Date().toISOString() }
-        });
+        }, contact));
         if (data.name) {
           document.getElementById('fb-success').style.display = 'block';
           setTimeout(() => document.getElementById('fb-success').style.display = 'none', 3000);
           document.getElementById('fb-title').value = '';
           document.getElementById('fb-body').value = '';
           document.getElementById('fb-schedule-time').value = '';
+          clearContactButtons('fb');
           showToast('Fast Blast scheduled!', 'success');
           loadScheduledFastBlasts();
         } else { showToast('Did not schedule: ' + e.message, 'error'); }
@@ -12200,18 +12257,19 @@
     if (!confirm('Send Fast Blast to ALL parishioners?\n\n"' + title + '"\n\nThis cannot be undone.')) return;
     try {
       const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000).toISOString();
-      const data = await fs_post_strict('fastBlast', {
+      const data = await fs_post_strict('fastBlast', Object.assign({
         title: { stringValue: title },
         body: { stringValue: body },
         expiresAt: { stringValue: expiresAt },
         postedBy: { stringValue: document.getElementById('logged-in-user').textContent },
         createdAt: { stringValue: new Date().toISOString() }
-      });
+      }, contact));
       if (data.name) {
         document.getElementById('fb-success').style.display = 'block';
         setTimeout(() => document.getElementById('fb-success').style.display = 'none', 3000);
         document.getElementById('fb-title').value = '';
         document.getElementById('fb-body').value = '';
+        clearContactButtons('fb');
         showToast('Fast Blast sent!', 'success');
       } else { showToast('Did not send: ' + e.message, 'error'); }
     } catch(e) { showToast('Did not send: ' + e.message, 'error'); }
