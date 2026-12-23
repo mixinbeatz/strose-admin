@@ -899,6 +899,20 @@
             <div style="font-size:12px;color:var(--dusty-rose);margin-top:6px;">What the button says, e.g. Sign Up, Buy Tickets, Donate, Watch the Video. Leave blank for "Learn More". (Custom text shows on phones with the newest app update.)</div>
           </div>
           <div class="form-group">
+            <label class="form-label">Call button (optional)</label>
+            <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">Adds a button that dials this number when someone taps it on their phone. Leave blank for no call button. (Shows on phones with the newest app update.)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Phone number</label>
+                <input type="tel" class="form-input" id="ann-call-phone" placeholder="e.g. 623-465-9740" oninput="renderAnnPreview()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Button text</label>
+                <input type="text" class="form-input" id="ann-call-label" maxlength="30" placeholder="Call (623) 465-9740" oninput="renderAnnPreview()" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
             <label class="form-label">Hero image (optional)</label>
             <div style="font-size:12px;color:var(--dusty-rose);margin-bottom:8px;">A wide picture behind the title at the top of the announcement. The app darkens it gently behind the title so the title stays easy to read. Without one, the title sits on a plain burgundy bar.</div>
             <div id="ann-hero-current"></div>
@@ -5283,6 +5297,7 @@
           (p.role ? '<div style="font-size:14px;color:#C17A8A;margin-top:2px;">' + escHtml(p.role) + '</div>' : '') + '</div>'; }).join('') + '</div>';
     }
     h += '</div><div style="padding:8px 24px 28px;flex-shrink:0;">' +
+      (annCallDigits(val('ann-call-phone')).length === 10 ? '<div style="background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">&#128222; ' + escHtml(val('ann-call-label') || ('Call ' + annCallPretty(annCallDigits(val('ann-call-phone'))))) + '</div>' : '') +
       (link ? '<div style="background:#5C1A2E;color:#fff;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">' + escHtml(((document.getElementById('ann-link-label')||{}).value||'').trim() || 'Learn More') + ' →</div>' : '') +
       '<div style="background:#E8DDD0;color:#3D2B2B;border-radius:10px;padding:14px;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:17px;margin-top:8px;">Close</div></div>';
     el.innerHTML = h;
@@ -5293,8 +5308,11 @@
     ['input', 'change'].forEach(function(ev) { pg.addEventListener(ev, function(e) { if (e.target && e.target.closest && e.target.closest('.ann-form-col')) renderAnnPreview(); }); });
   })();
 
+  // Call button: store just the 10 digits (tel: link in the app); show it as (623) 465-9740.
+  function annCallDigits(raw) { return String(raw || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); }
+  function annCallPretty(d) { return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6); }
   function clearAnnExtras() {
-    ['ann-event-date', 'ann-event-start', 'ann-event-end', 'ann-event-timenote', 'ann-event-location'].forEach(function(id) { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['ann-event-date', 'ann-event-start', 'ann-event-end', 'ann-event-timenote', 'ann-event-location', 'ann-call-phone', 'ann-call-label'].forEach(function(id) { const el = document.getElementById(id); if (el) el.value = ''; });
     annPhotos = [];
     renderAnnPhotos();
     annHeroUrl = '';
@@ -5309,6 +5327,8 @@
     document.getElementById('ann-event-end').value = s('eventEndTime');
     document.getElementById('ann-event-timenote').value = s('eventTimeNote');
     document.getElementById('ann-event-location').value = s('eventLocation');
+    document.getElementById('ann-call-phone').value = s('callPhone');
+    document.getElementById('ann-call-label').value = s('callLabel');
     const arr = (f.photos && f.photos.arrayValue && f.photos.arrayValue.values) || [];
     annPhotos = arr.map(function(v) {
       const pf = (v.mapValue && v.mapValue.fields) || {};
@@ -5332,6 +5352,10 @@
     if ((start || end || note || loc) && !date) { showToast('Add a date for the event details, or clear them.', 'error'); return null; }
     if (end && !start) { showToast('Add a start time, or clear the end time.', 'error'); return null; }
     if (start && end && end <= start) { showToast('The end time must be after the start time.', 'error'); return null; }
+    const callRaw = v('ann-call-phone');
+    const callDigits = annCallDigits(callRaw);
+    if (callRaw && callDigits.length !== 10) { showToast('That phone number does not look right. Use 10 digits, like 623-465-9740.', 'error'); return null; }
+    const callLabel = v('ann-call-label').slice(0, 30);
     const photos = annPhotos.filter(function(p) { return p.url; }).map(function(p) {
       if (p.kind === 'picture') {
         const pf = { kind: { stringValue: 'picture' }, url: { stringValue: p.url }, caption: { stringValue: (p.caption || '').trim() } };
@@ -5343,7 +5367,8 @@
     return {
       eventDate: { stringValue: date }, eventStartTime: { stringValue: start }, eventEndTime: { stringValue: end },
       eventTimeNote: { stringValue: note }, eventLocation: { stringValue: loc }, heroImageUrl: { stringValue: annHeroUrl || '' },
-      photos: { arrayValue: { values: photos } }
+      photos: { arrayValue: { values: photos } },
+      callPhone: { stringValue: callDigits }, callLabel: { stringValue: callDigits ? callLabel : '' }
     };
   }
 
