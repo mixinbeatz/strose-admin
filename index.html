@@ -1857,6 +1857,12 @@
           <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px;cursor:pointer;"><input type="checkbox" id="ls-visible" style="width:auto;" checked> Show featured video on the Video tab</label>
         </div>
         <div class="card">
+          <div class="card-title" style="font-size:16px;">Quick Link Cards</div>
+          <div class="info-box">The cards under "Watch Live" on the app's Video tab. Change the words or the link, or switch a card off to hide it. Link can be any web address (YouTube, FORMED, etc.). Saving updates the app right away.</div>
+          <div id="ls-quicklinks"></div>
+          <button class="btn btn-outline" onclick="resetLiveQuickLinks()" style="margin-top:8px;">Restore Original Cards</button>
+        </div>
+        <div class="card">
           <button class="btn btn-primary" onclick="saveLiveScreenSettings()">Save Live Screen Settings</button>
           <button class="btn btn-outline" onclick="loadLiveScreenSettings()" style="margin-left:8px;">Reload Current</button>
           <span id="live-screen-success" style="display:none;color:var(--success);margin-left:12px;">Saved!</span>
@@ -11445,20 +11451,60 @@
     }
     return trimmed;
   }
+  const LS_DEFAULT_QUICK_LINKS = [
+    { label: 'YOUTUBE CHANNEL', title: 'All Recordings & Streams', url: 'https://www.youtube.com/c/SaintRoseAnthemAz', cta: 'View →', visible: true },
+    { label: 'FUNERAL MASSES', title: 'Recordings for Families', url: 'https://www.youtube.com/@SaintRoseAnthemAz/streams', cta: 'View →', visible: true },
+    { label: 'FORMED', title: 'This Week on FORMED', url: 'https://watch.formed.org/this-week-on-formed?src=potw', cta: 'View →', visible: true },
+    { label: 'HISTORIC MILESTONE', title: 'Watch the Dedication Mass', url: 'https://www.youtube.com/watch?v=_ZlBebjAljw&t=8634s', cta: 'Watch →', visible: true },
+  ];
+  function renderLiveQuickLinks(list) {
+    const esc = (v) => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    document.getElementById('ls-quicklinks').innerHTML = list.map((l, i) =>
+      '<div style="border:1px solid var(--linen);border-radius:8px;padding:12px;margin-bottom:10px;">' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;"><input type="checkbox" class="lsq-visible" style="width:auto;"' + (l.visible !== false ? ' checked' : '') + '> Card ' + (i+1) + ' — show in app</label>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<div><label class="form-label">Small heading</label><input type="text" class="form-input lsq-label" value="' + esc(l.label) + '" /></div>' +
+          '<div><label class="form-label">Main text</label><input type="text" class="form-input lsq-title" value="' + esc(l.title) + '" /></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:3fr 1fr;gap:8px;margin-top:8px;">' +
+          '<div><label class="form-label">Link</label><input type="text" class="form-input lsq-url" value="' + esc(l.url) + '" placeholder="https://..." /></div>' +
+          '<div><label class="form-label">Button text</label><input type="text" class="form-input lsq-cta" value="' + esc(l.cta) + '" /></div>' +
+        '</div>' +
+      '</div>').join('');
+  }
+  function resetLiveQuickLinks() { renderLiveQuickLinks(LS_DEFAULT_QUICK_LINKS); showToast('Original cards restored — click Save to keep them.', 'success'); }
+  function collectLiveQuickLinks() {
+    const rows = document.querySelectorAll('#ls-quicklinks > div');
+    return Array.from(rows).map(r => ({
+      label: r.querySelector('.lsq-label').value.trim(),
+      title: r.querySelector('.lsq-title').value.trim(),
+      url: r.querySelector('.lsq-url').value.trim(),
+      cta: r.querySelector('.lsq-cta').value.trim() || 'View →',
+      visible: r.querySelector('.lsq-visible').checked,
+    }));
+  }
   async function loadLiveScreenSettings() {
     try {
       const res = await fs_get('settings/liveScreen');
       const fields = res.fields || {};
       document.getElementById('ls-video-id').value = fields.featuredVideoId?.stringValue || '';
       document.getElementById('ls-visible').checked = fields.featuredVideoVisible?.booleanValue !== false;
+      let ql = LS_DEFAULT_QUICK_LINKS;
+      try { const parsed = JSON.parse(fields.quickLinksJson?.stringValue || ''); if (Array.isArray(parsed) && parsed.length) ql = parsed; } catch(_) {}
+      renderLiveQuickLinks(ql);
     } catch(e) {
+      renderLiveQuickLinks(LS_DEFAULT_QUICK_LINKS);
       document.getElementById('ls-video-id').value = '';
       document.getElementById('ls-visible').checked = true;
       showToast('No saved settings yet — showing defaults.', 'success');
     }
   }
   async function saveLiveScreenSettings() {
+    const quickLinks = collectLiveQuickLinks();
+    const bad = quickLinks.find(l => l.visible && (!l.title || !/^https?:\/\//i.test(l.url)));
+    if (bad) { showToast('Each shown card needs main text and a link starting with https://', 'error'); return; }
     const fieldsPayload = {
+      quickLinksJson: { stringValue: JSON.stringify(quickLinks) },
       featuredVideoId: { stringValue: extractYoutubeVideoId(document.getElementById('ls-video-id').value) },
       featuredVideoVisible: { booleanValue: document.getElementById('ls-visible').checked },
       updatedAt: { stringValue: new Date().toISOString() },
