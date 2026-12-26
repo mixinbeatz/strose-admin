@@ -505,6 +505,7 @@
         <div class="nav-item staff-only" onclick="showPage('hero-media',this);loadHeroMedia()"><span class="nav-icon">🌅</span> Hero</div>
         <div class="nav-item staff-only" onclick="showPage('welcome-media',this);loadWelcomeMedia()"><span class="nav-icon">👋</span> Welcome</div>
         <div class="nav-item staff-only" onclick="showPage('gallery',this);loadGallery()"><span class="nav-icon">🖼️</span> Homepage Gallery</div>
+        <div class="nav-item staff-only" onclick="showPage('church-history',this);loadChurchHistory()"><span class="nav-icon">🏛️</span> Church History</div>
         <div class="nav-item staff-only" onclick="showPage('bulletin-images',this);loadBulletinImages()"><span class="nav-icon">🗞️</span> Bulletin Images</div>
         <div class="nav-item staff-only" onclick="showPage('ministry-booklet',this);loadMinistryBooklet()"><span class="nav-icon">📖</span> Ministry Booklet</div>
         <div class="nav-item staff-only" onclick="showPage('sacraments',this);loadSacraments()"><span class="nav-icon">✝️</span> Sacraments</div>
@@ -2137,6 +2138,36 @@
           <div id="welcome-media-photo"></div>
         </div>
       </div>
+      <div class="page" id="page-church-history">
+        <div class="card">
+          <div class="card-title">🏛️ Church History</div>
+          <div class="info-box">This appears as a card on the app's Home screen. Add milestones (a founding, a dedication, an anniversary) with a date, the story, photos and optional buttons. The card stays hidden until at least one milestone is set to show. Nothing changes in the app until you press Save.</div>
+          <div class="form-group">
+            <label class="form-label">Card label (small text above the title)</label>
+            <input type="text" class="form-input" id="ch-card-label" placeholder="HISTORIC MILESTONE" oninput="chDirty()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Card title</label>
+            <input type="text" class="form-input" id="ch-card-title" placeholder="Our Church History" oninput="chDirty()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Card text (one line under the title)</label>
+            <input type="text" class="form-input" id="ch-card-blurb" placeholder="Tap to learn about our journey. →" oninput="chDirty()" />
+          </div>
+        </div>
+        <div id="ch-milestones"></div>
+        <div class="card">
+          <div class="btn-row">
+            <button class="btn btn-outline" onclick="chAddMilestone()">+ Add Milestone</button>
+            <button class="btn btn-primary" onclick="saveChurchHistory()">Save Church History</button>
+          </div>
+          <div id="ch-unsaved" style="display:none;margin-top:10px;font-size:13px;color:var(--burgundy);">You have unsaved changes.</div>
+          <div class="post-success" id="ch-success">✓ Church History saved. The app picks it up the next time it opens Home.</div>
+          <div id="ch-starter-wrap" style="margin-top:14px;display:none;">
+            <button class="btn btn-outline btn-sm" onclick="chLoadStarter()">Load Saint Rose starter (New Church Dedication)</button>
+          </div>
+        </div>
+      </div>
       <div class="page" id="page-gallery">
         <div class="card">
           <div class="card-title">👁️ Live Preview</div>
@@ -3506,7 +3537,7 @@
     if(el) el.classList.add('active');
     window.scrollTo(0,0);
     closeSidebar();
-    const titles = {rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','council-chair':'My Council'};
+    const titles = {'church-history':'Church History',rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','council-chair':'My Council'};
     document.getElementById('page-title').textContent = titles[id]||id;
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = titles[id]||id;
     _portalPage = id;
@@ -13868,6 +13899,153 @@
         <div style="border-radius:4px;overflow:hidden;"><img src="${imgs[4]}" style="width:100%;height:100%;object-fit:cover;" /></div>
       </div>
     `;
+  }
+  // ===== CHURCH HISTORY (Home card + popup in the app) =====
+  // Stored in siteContent/history: cardLabel, cardTitle, cardBlurb, milestonesJson (JSON string array of
+  // {id,date,title,body,photos:[{url,webUrl,alt}],buttons:[{label,url}],visible}). Photos upload to the
+  // 'gallery' storage folder (staff-writable already).
+  let chData = { cardLabel: '', cardTitle: '', cardBlurb: '', milestones: [] };
+  const CH_STARTER = {"id": "dedication", "date": "May 13, 2026", "title": "New Church Dedication", "body": "After years of planning and faithful stewardship, Saint Rose Philippine Duchesne dedicated its new church on May 13th. This is a milestone moment for our entire community.\n\nWhat began in the gym of Gavilan Peak School in 2004 has grown into something truly remarkable. In those early days, parishioners gathered each weekend to transform a middle school gymnasium into a place of worship — pipe and drape creating sacred space from nothing, folding tables converted into pews, and a community united by faith doing whatever it took to be together.\n\nFrom those humble beginnings, the parish grew into the Spirituality Center, and now — by the grace of God and the generosity of this community — into a permanent home worthy of Saint Rose Philippine Duchesne herself.\n\nThis new church is not just a building. It is the fruit of nearly two decades of sacrifice, creativity, and unwavering faith.", "photos": [{"url": "https://mixinbeatz.github.io/strose-website/Dedication/main.jpg", "alt": "Dedication Day"}, {"url": "https://mixinbeatz.github.io/strose-website/Dedication/1.jpg", "alt": "Dedication Day"}, {"url": "https://mixinbeatz.github.io/strose-website/Dedication/2.jpg", "alt": "Dedication Day"}, {"url": "https://mixinbeatz.github.io/strose-website/Dedication/3.jpg", "alt": "Dedication Day"}, {"url": "https://mixinbeatz.github.io/strose-website/Dedication/4.jpg", "alt": "Dedication Day"}], "buttons": [{"label": "Master Planned Development Fund", "url": "https://stroseparishaz.weshareonline.org/ws/opportunities/MortgageReductionFund"}, {"label": "Buy a Brick", "url": "https://engravedbricks.com/campaign/SRPDP/"}], "visible": true};
+  function chAttr(v) { return escHtml(v == null ? '' : v).replace(/"/g, '&quot;'); }
+  function chDirty() { const u = document.getElementById('ch-unsaved'); if (u) u.style.display = 'block'; }
+  async function loadChurchHistory() {
+    chData = { cardLabel: '', cardTitle: '', cardBlurb: '', milestones: [] };
+    try {
+      const res = await fs_get('siteContent/history');
+      const f = res.fields || {};
+      chData.cardLabel = f.cardLabel?.stringValue || '';
+      chData.cardTitle = f.cardTitle?.stringValue || '';
+      chData.cardBlurb = f.cardBlurb?.stringValue || '';
+      try { const arr = JSON.parse(f.milestonesJson?.stringValue || '[]'); if (Array.isArray(arr)) chData.milestones = arr; } catch (e) {}
+    } catch (e) {}
+    document.getElementById('ch-card-label').value = chData.cardLabel;
+    document.getElementById('ch-card-title').value = chData.cardTitle;
+    document.getElementById('ch-card-blurb').value = chData.cardBlurb;
+    document.getElementById('ch-starter-wrap').style.display = chData.milestones.length === 0 ? 'block' : 'none';
+    document.getElementById('ch-unsaved').style.display = 'none';
+    chRender();
+  }
+  function chRender() {
+    const el = document.getElementById('ch-milestones');
+    if (!el) return;
+    if (chData.milestones.length === 0) {
+      el.innerHTML = '<div class="card"><div class="info-box">No milestones yet. Press "+ Add Milestone" below to start.</div></div>';
+      return;
+    }
+    el.innerHTML = chData.milestones.map((m, i) => {
+      const photos = (m.photos || []).map((ph, pi) =>
+        '<div style="position:relative;width:96px;height:72px;border-radius:6px;overflow:hidden;background:var(--linen);flex-shrink:0;">' +
+          '<img src="' + chAttr(ph.url) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+          '<div style="position:absolute;top:2px;right:2px;display:flex;gap:2px;">' +
+            (pi > 0 ? '<span onclick="chMovePhoto(' + i + ',' + pi + ',-1)" style="cursor:pointer;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:0 5px;font-size:12px;">◀</span>' : '') +
+            (pi < m.photos.length - 1 ? '<span onclick="chMovePhoto(' + i + ',' + pi + ',1)" style="cursor:pointer;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:0 5px;font-size:12px;">▶</span>' : '') +
+            '<span onclick="chRemovePhoto(' + i + ',' + pi + ')" style="cursor:pointer;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:0 5px;font-size:12px;">✕</span>' +
+          '</div></div>').join('');
+      const btns = (m.buttons || []).map((b, bi) =>
+        '<div style="display:flex;gap:8px;margin-bottom:6px;">' +
+          '<input type="text" class="form-input" style="flex:1;font-size:13px;" placeholder="Button text" value="' + chAttr(b.label) + '" oninput="chSetBtn(' + i + ',' + bi + ',\'label\',this.value)" />' +
+          '<input type="text" class="form-input" style="flex:2;font-size:13px;" placeholder="https://..." value="' + chAttr(b.url) + '" oninput="chSetBtn(' + i + ',' + bi + ',\'url\',this.value)" />' +
+          '<button class="btn btn-outline btn-sm" onclick="chRemoveBtn(' + i + ',' + bi + ')">✕</button>' +
+        '</div>').join('');
+      return '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<label style="font-size:13px;"><input type="checkbox" ' + (m.visible !== false ? 'checked' : '') + ' onchange="chSet(' + i + ',\'visible\',this.checked)" /> Show in the app</label>' +
+          '<div>' +
+            (i > 0 ? '<button class="btn btn-outline btn-sm" onclick="chMove(' + i + ',-1)">↑</button> ' : '') +
+            (i < chData.milestones.length - 1 ? '<button class="btn btn-outline btn-sm" onclick="chMove(' + i + ',1)">↓</button> ' : '') +
+            '<button class="btn btn-outline btn-sm" onclick="chDelete(' + i + ')">Delete</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group"><label class="form-label">Date (shown as typed, e.g. May 13, 2026 or 2004)</label>' +
+          '<input type="text" class="form-input" value="' + chAttr(m.date) + '" oninput="chSet(' + i + ',\'date\',this.value)" /></div>' +
+        '<div class="form-group"><label class="form-label">Title</label>' +
+          '<input type="text" class="form-input" value="' + chAttr(m.title) + '" oninput="chSet(' + i + ',\'title\',this.value)" /></div>' +
+        '<div class="form-group"><label class="form-label">Story (leave a blank line between paragraphs)</label>' +
+          '<textarea class="form-input" rows="8" oninput="chSet(' + i + ',\'body\',this.value)">' + escHtml(m.body || '') + '</textarea></div>' +
+        '<div class="form-group"><label class="form-label">Photos</label>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' + photos + '</div>' +
+          '<label class="btn btn-outline btn-sm" style="cursor:pointer;display:inline-block;">+ Add photos<input type="file" accept="image/*" multiple style="display:none;" onchange="chUploadPhotos(' + i + ',this)" /></label></div>' +
+        '<div class="form-group"><label class="form-label">Buttons (optional, up to 3)</label>' + btns +
+          ((m.buttons || []).length < 3 ? '<button class="btn btn-outline btn-sm" onclick="chAddBtn(' + i + ')">+ Add button</button>' : '') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function chSet(i, k, v) { chData.milestones[i][k] = v; chDirty(); }
+  function chSetBtn(i, bi, k, v) { chData.milestones[i].buttons[bi][k] = v; chDirty(); }
+  function chAddBtn(i) { const m = chData.milestones[i]; m.buttons = m.buttons || []; if (m.buttons.length < 3) m.buttons.push({ label: '', url: '' }); chDirty(); chRender(); }
+  function chRemoveBtn(i, bi) { chData.milestones[i].buttons.splice(bi, 1); chDirty(); chRender(); }
+  function chAddMilestone() {
+    chData.milestones.push({ id: 'm' + Date.now(), date: '', title: '', body: '', photos: [], buttons: [], visible: true });
+    document.getElementById('ch-starter-wrap').style.display = 'none';
+    chDirty(); chRender();
+  }
+  function chLoadStarter() {
+    if (chData.milestones.length) return;
+    chData.milestones.push(JSON.parse(JSON.stringify(CH_STARTER)));
+    if (!document.getElementById('ch-card-label').value) document.getElementById('ch-card-label').value = 'HISTORIC MILESTONE';
+    if (!document.getElementById('ch-card-title').value) document.getElementById('ch-card-title').value = 'New Church Dedication';
+    if (!document.getElementById('ch-card-blurb').value) document.getElementById('ch-card-blurb').value = 'Our permanent home is ready. Tap to learn about our journey. →';
+    document.getElementById('ch-starter-wrap').style.display = 'none';
+    chDirty(); chRender();
+  }
+  function chMove(i, d) { const a = chData.milestones; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; chDirty(); chRender(); }
+  function chDelete(i) { if (!confirm('Delete this milestone and its photo list? Press Save afterward to apply.')) return; chData.milestones.splice(i, 1); chDirty(); chRender(); }
+  function chMovePhoto(i, pi, d) { const a = chData.milestones[i].photos; const j = pi + d; if (j < 0 || j >= a.length) return; [a[pi], a[j]] = [a[j], a[pi]]; chDirty(); chRender(); }
+  function chRemovePhoto(i, pi) { chData.milestones[i].photos.splice(pi, 1); chDirty(); chRender(); }
+  async function chUploadPhotos(i, input) {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    showToast('Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '...', 'success');
+    let ok = 0;
+    for (const file of files) {
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => resolve(e.target.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const { webUrl, appUrl } = await uploadDevFileDual(base64, 'history_' + file.name, 'gallery');
+        chData.milestones[i].photos = chData.milestones[i].photos || [];
+        chData.milestones[i].photos.push({ url: appUrl, webUrl: webUrl, alt: '' });
+        ok++;
+      } catch (e) { showToast('Upload failed for ' + file.name, 'error'); }
+    }
+    input.value = '';
+    if (ok) { chDirty(); chRender(); showToast(ok + ' photo' + (ok > 1 ? 's' : '') + ' added. Press Save to publish.', 'success'); }
+  }
+  async function saveChurchHistory() {
+    const label = document.getElementById('ch-card-label').value.trim();
+    const title = document.getElementById('ch-card-title').value.trim();
+    const blurb = document.getElementById('ch-card-blurb').value.trim();
+    for (let i = 0; i < chData.milestones.length; i++) {
+      const m = chData.milestones[i];
+      if (m.visible !== false && !(m.title || '').trim()) { showToast('Milestone ' + (i + 1) + ' needs a title (or uncheck "Show in the app").', 'error'); return; }
+      for (const b of (m.buttons || [])) {
+        if ((b.label || '').trim() || (b.url || '').trim()) {
+          if (!(b.label || '').trim() || !/^https:\/\//i.test((b.url || '').trim())) { showToast('Each button needs text and a link starting with https://', 'error'); return; }
+        }
+      }
+    }
+    const clean = chData.milestones.map(m => ({
+      id: m.id, date: (m.date || '').trim(), title: (m.title || '').trim(), body: (m.body || '').trim(),
+      photos: (m.photos || []).filter(p => p && p.url),
+      buttons: (m.buttons || []).filter(b => (b.label || '').trim() && (b.url || '').trim()).map(b => ({ label: b.label.trim(), url: b.url.trim() })),
+      visible: m.visible !== false,
+    }));
+    try {
+      await fs_patch('siteContent/history', {
+        cardLabel: { stringValue: label },
+        cardTitle: { stringValue: title },
+        cardBlurb: { stringValue: blurb },
+        milestonesJson: { stringValue: JSON.stringify(clean) },
+      });
+      chData.milestones = clean;
+      document.getElementById('ch-unsaved').style.display = 'none';
+      document.getElementById('ch-success').style.display = 'block';
+      setTimeout(() => document.getElementById('ch-success').style.display = 'none', 4000);
+      showToast('Church History saved!', 'success');
+    } catch (e) { showToast('Error saving.', 'error'); }
   }
   async function loadGallery() {
     try {
