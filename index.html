@@ -4968,7 +4968,7 @@
       const last = rows[rows.length - 1];
       let goal = 350; try { goal = parseInt(gf(await fs_get_doc('siteContent/appGoals'), 'activeDevicesGoal'), 10) || 350; } catch (e) {}
       document.getElementById('dash-app-active').textContent = last.a30;
-      document.getElementById('dash-app-sub').textContent = Math.round(100 * last.a30 / goal) + '% of the ' + goal + ' goal \u00b7 ' + last.a7 + ' active this week' + (last.ga ? ' \u00b7 Analytics counts about ' + last.ga + ' incl. phones with notifications off' : '') + ' \u00b7 as of ' + last.date + ' (tap for details)';
+      document.getElementById('dash-app-sub').textContent = last.a7 + ' active this week' + (last.ga ? ' \u00b7 Analytics counts about ' + last.ga + ' incl. phones with notifications off' : '') + ' \u00b7 as of ' + last.date + ' (tap for details)';
     } catch (e) { const st = document.getElementById('dash-app-strip'); if (st) st.style.display = 'none'; }
   }
   async function loadDashboard() {
