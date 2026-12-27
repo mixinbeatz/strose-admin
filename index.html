@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Faustina:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Faustina:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --burgundy: #5C1A2E;
@@ -334,6 +334,127 @@
   .m-queue:last-child { border-bottom: none; }
   .m-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 860px) { .m-grid2 { grid-template-columns: 1fr; } .m-bar-row { grid-template-columns: minmax(80px, 140px) 1fr 40px; } }
+  /* ════════════════════════════════════════════════════════════════════
+     v2 THEME LAYER (Dec 2026): light sidebar, Inter UI font, flat cards.
+     Everything below overrides the rules above. To go back to the old look,
+     delete this block, the Inter font link, and the "v2 theme icons" script.
+     Layout properties the phone breakpoint also sets live inside
+     @media (min-width: 769px) so phones keep their compact spacing.
+     ════════════════════════════════════════════════════════════════════ */
+  :root {
+    --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ink: #2B1F20;
+    --ink-2: #5E5353;
+    --page: #F6F1EC;
+    --side: #FBF8F5;
+    --hairline: #E9E1DA;
+    --field: #D9CEC5;
+    --chip: #F1EBE5;
+    --chip-hover: #EBE3DB;
+    --wash: #F1E4E7;
+    --dusty-rose: #98505F;      /* darker rose: small grey-pink labels now read at 5:1 on white */
+    --sidebar-width: 300px;
+  }
+  body { font-family: var(--ui); background: var(--page); color: var(--ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  /* Interface text moves from the serif/capitals faces to Inter. Cinzel stays on the parish name in the sidebar and the login. */
+  .card-title, .page-title, .empty-title, .dash-section-title, .stat-value, .approval-name, .partner-name,
+  .btn, .inner-tab, .profile-modal-name, .cropper-title, .mobile-topbar-title, .event-row-date,
+  .m-bar-val, .m-col-val, .parse-table th, .toolbar-btn.tb-bold,
+  .form-input, .form-select, .form-textarea, .parse-input-inline, .expiry-chip, .signout-btn,
+  .send-from-box input, .approval-avatar { font-family: var(--ui); }
+  [style*="Cinzel"], [style*="Faustina"] { font-family: var(--ui) !important; }
+
+  /* ── Sidebar ── */
+  .sidebar { background: var(--side); border-right: 1px solid var(--hairline); }
+  .sidebar-header { padding: 26px 24px 14px; border-bottom: 0; }
+  .sidebar-parish { color: var(--burgundy); font-size: 12px; letter-spacing: 2px; }
+  .sidebar-title { color: var(--ink); font-size: 16px; }
+  .sidebar-badge { background: var(--wash); color: var(--burgundy); font-size: 12px; font-weight: 600; padding: 4px 12px; margin-top: 10px; }
+  .hamburger-close { color: var(--ink-2); }
+  .sidebar-nav { padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 6px; }
+  .nav-section { padding: 0; margin: 0; height: 0; overflow: hidden; font-size: 0; border: 0; }   /* the old "Overview" caption */
+
+  .nav-item { min-height: 46px; padding: 0 20px; gap: 14px; border-radius: 999px; border-left: 0; background: var(--chip); color: var(--ink); font-size: 15px; font-weight: 500; }
+  .nav-item:hover { background: var(--chip-hover); color: var(--ink); }
+  .nav-item.active, .nav-group .nav-item.active { background: var(--burgundy); color: #fff; font-weight: 600; border-left: 0; }
+  .nav-icon { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex: 0 0 20px; }
+  .nav-icon svg { width: 20px; height: 20px; }
+  .sidebar .nav-badge { right: 14px; top: 50%; transform: translateY(-50%); min-width: 22px; height: 22px; line-height: 22px; padding: 0 7px; box-sizing: border-box; text-align: center; border-radius: 11px; background: var(--burgundy); color: #fff; font-size: 12px; font-weight: 600; }
+  .sidebar .nav-item.active .nav-badge { background: #fff; color: var(--burgundy); }
+
+  /* Sections: a quiet pill when closed; when open, a rose block holding white pills */
+  .nav-section-toggle { height: 48px; padding: 0 20px; gap: 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; align-items: center; }
+  .nav-section-toggle:hover { background: var(--chip-hover); color: var(--ink); }
+  .nav-section-toggle > span:not(.nav-icon):not(.nav-chevron), .nav-subsection-toggle > span:not(.nav-chevron) { flex: 1; white-space: nowrap; text-align: left; }
+  .nav-section-toggle:not(.collapsed) { background: var(--wash); color: var(--burgundy); font-weight: 600; height: 50px; border-radius: 28px 28px 0 0; }
+  .nav-group { display: flex; flex-direction: column; gap: 4px; }
+  .nav-group:not(.collapsed) { background: var(--wash); padding: 0 6px 6px; margin-top: -6px; border-radius: 0 0 28px 28px; }
+  .nav-group.collapsed { padding-top: 0; padding-bottom: 0; }
+  .nav-group .nav-group { background: transparent; padding: 0; margin: 0; border-radius: 0; }
+  .nav-group .nav-item { min-height: 42px; padding: 8px 18px; line-height: 1.3; background: #fff; font-size: 14.5px; flex: 0 0 auto; }
+  .nav-group .nav-item:hover { background: #FAF3F5; }
+  .nav-group .nav-icon { display: none; }
+  .nav-subsection, .nav-subsection-toggle { padding: 10px 14px 4px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--burgundy); }
+  .nav-subsection-toggle { border-radius: 999px; align-items: center; }
+  .nav-subsection-toggle:hover { color: var(--burgundy); background: rgba(255,255,255,0.6); }
+  .nav-section-toggle .nav-chevron, .nav-subsection-toggle .nav-chevron { width: 18px; height: 18px; font-size: 0; flex: 0 0 18px; transition: transform .2s; transform: none !important; }
+  .nav-section-toggle:not(.collapsed) .nav-chevron, .nav-subsection-toggle:not(.collapsed) .nav-chevron { transform: rotate(180deg) !important; }
+  .nav-chevron::before { content: ""; display: block; width: 18px; height: 18px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+  .sidebar-footer { padding: 16px; border-top: 1px solid var(--hairline); }
+  .signout-btn { background: #fff; border: 1px solid var(--field); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 500; padding: 11px; }
+  .signout-btn:hover { border-color: var(--burgundy); color: var(--burgundy); }
+  .send-from-box label { color: var(--ink-2); font-size: 13px; }
+  .send-from-box input { background: #fff; border: 1px solid var(--field); color: var(--ink); border-radius: 12px; padding: 10px 12px; }
+  .send-from-box input::placeholder { color: #8B7F7F; }
+  .send-from-hint { color: var(--ink-2); font-size: 12px; }
+
+  /* ── Page header, cards, stats ── */
+  .topbar { background: transparent; border-bottom: 0; }
+  .page-title { font-size: 30px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+  .topbar-meta { font-size: 14px; color: var(--ink-2); }
+  .card { background: #fff; border: 1px solid var(--hairline); border-radius: 20px; box-shadow: none; }
+  .card-title { font-size: 18px; font-weight: 600; color: var(--ink); border-bottom: 0; padding-bottom: 0; margin-bottom: 18px; }
+  .dash-section-title { font-size: 18px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); margin: 8px 0 14px; }
+  .stat-card { border: 1px solid var(--hairline); border-top-width: 4px; border-radius: 20px; box-shadow: none; overflow: hidden; }
+  .stat-card.clickable:hover { transform: none; box-shadow: 0 6px 20px rgba(92,26,46,0.10); }
+  .stat-label { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-bottom: 8px; }
+  .stat-value { font-size: 40px; font-weight: 600; line-height: 1.1; color: var(--ink); }
+  .stat-sub { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+  .approval-card, .partner-card, .event-row { background: #fff; border: 1px solid var(--hairline); border-radius: 18px; }
+  .approval-name, .partner-name { font-size: 16px; font-weight: 600; color: var(--ink); }
+  .approval-meta, .partner-meta, .event-row-meta { color: var(--ink-2); }
+  .empty-title { font-size: 18px; font-weight: 600; color: var(--ink); }
+  .info-box { border-radius: 16px; }
+  .profile-modal-card, .cropper-card { border-radius: 24px; }
+  .toast { border-radius: 14px; }
+
+  /* ── Forms and buttons ── */
+  .form-label { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .form-input, .form-select, .form-textarea { font-size: 15px; padding: 12px 16px; border: 1px solid var(--field); border-radius: 14px; background: #fff; color: var(--ink); }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--burgundy); box-shadow: 0 0 0 3px rgba(92,26,46,0.12); outline: 0; }
+  .btn { font-size: 14.5px; font-weight: 600; letter-spacing: 0; border-radius: 999px; padding: 12px 24px; }
+  .btn-primary { color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid var(--field); color: var(--ink); }
+  .btn-outline:hover { border-color: var(--burgundy); color: var(--burgundy); }
+  .btn-sm { padding: 8px 16px; font-size: 13.5px; }
+  .expiry-chip { border: 1px solid var(--field); border-radius: 999px; background: #fff; font-size: 14px; }
+  .toolbar-btn { background: #fff; border: 1px solid var(--field); }
+  .inner-tabs { border-bottom: 1px solid var(--hairline); }
+  .inner-tab { font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
+  .parse-table th { background: var(--chip); color: var(--ink); font-size: 13px; letter-spacing: 0; }
+  .parse-table tr:nth-child(even) td { background: var(--side); }
+  .mobile-topbar { background: var(--side); }
+
+  /* Desktop spacing; phones keep the compact padding set by the 768px block above */
+  @media (min-width: 769px) {
+    .content { padding: 0 48px 48px; }
+    .topbar { padding: 36px 0 22px; }
+    .card { padding: 28px 32px; margin-bottom: 20px; }
+    .stat-card { padding: 22px 24px; }
+  }
 </style>
 <!-- Analytics: Google Analytics 4 (web data stream), privacy-safe by design.
      Paste the portal stream's Measurement ID below (looks like G-XXXXXXXXXX). While it is
@@ -15232,6 +15353,78 @@
     t.textContent=msg;t.className=`toast ${type} show`;
     setTimeout(()=>t.className='toast',3500);
   }
+</script>
+<script>
+/* v2 theme icons: swaps the emoji on the top-level menu rows for line icons and adds one to each section header.
+   Purely visual. If anything here fails, the menu still works (emoji stay). */
+(function () {
+  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var P = {
+    grid: 'M4.5 3h5a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 9.5 11h-5A1.5 1.5 0 0 1 3 9.5v-5A1.5 1.5 0 0 1 4.5 3zM14.5 3h5A1.5 1.5 0 0 1 21 4.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 13 9.5v-5A1.5 1.5 0 0 1 14.5 3zM4.5 13h5a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 9.5 21h-5A1.5 1.5 0 0 1 3 19.5v-5A1.5 1.5 0 0 1 4.5 13zM14.5 13h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-5a1.5 1.5 0 0 1 1.5-1.5z',
+    bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 20a1.9 1.9 0 0 0 3.4 0',
+    inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z',
+    phone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+    church: 'M3 21h18M5 21V10l7-5 7 5v11M12 5V2M10.5 3.5h3M10 21v-5a2 2 0 0 1 4 0v5',
+    calendar: 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4',
+    users: 'M9 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5',
+    image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 7.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM21 16l-5-5L5 21',
+    shield: 'M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6zM9 12l2 2 4-4',
+    doc: 'M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7zM14 2v5h5M9 13h6M9 17h6',
+    megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12',
+    ruler: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+    dot: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z'
+  };
+  var BYLABEL = {
+    'Dashboard': 'grid', 'Fast Blast': 'bell', 'My Council': 'church', 'Council Documents': 'doc',
+    'Request an Announcement': 'megaphone', 'Image Guide': 'ruler'
+  };
+  var SECTION = {
+    'Requests & Approvals': 'inbox', 'App Home': 'phone', 'Parish': 'church', 'Events & Ministries': 'calendar',
+    'Community & Video': 'users', 'Website Media': 'image', 'Staff & Access': 'shield'
+  };
+  function run() {
+    try {
+      var nav = document.querySelector('.sidebar-nav');
+      if (!nav) return;
+      Array.prototype.forEach.call(nav.children, function (el) {
+        if (el.classList.contains('nav-item')) {
+          var own = Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('');
+          var key = BYLABEL[own.replace(/\s+/g, ' ').trim()];
+          var ic = el.querySelector('.nav-icon');
+          if (key && ic) ic.innerHTML = svg(P[key]);
+        } else if (el.classList.contains('nav-section-toggle') && !el.querySelector('.nav-icon')) {
+          var label = el.querySelector('span');
+          var name = label ? label.textContent.trim() : '';
+          var span = document.createElement('span');
+          span.className = 'nav-icon';
+          span.innerHTML = svg(P[SECTION[name]] || P.dot);
+          el.insertBefore(span, el.firstChild);
+        }
+      });
+    } catch (e) { /* cosmetic only */ }
+  }
+  /* Opens the menu section that holds the page you navigate to, so the highlighted row is always visible. */
+  var origShowPage = window.showPage;
+  if (typeof origShowPage === 'function') {
+    window.showPage = function (id, el) {
+      var result = origShowPage.apply(this, arguments);
+      try {
+        var nav = document.querySelector('.sidebar-nav');
+        var node = el || (typeof navItem === 'function' ? navItem(id) : null);
+        while (node && node !== nav) {
+          if (node.classList && node.classList.contains('nav-group') && node.classList.contains('collapsed')) {
+            node.classList.remove('collapsed');
+            var toggle = node.previousElementSibling;
+            if (toggle && toggle.classList.contains('collapsed')) toggle.classList.remove('collapsed');
+          }
+          node = node.parentElement;
+        }
+      } catch (e) { /* cosmetic only */ }
+      return result;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
 </script>
 </body>
 </html>
