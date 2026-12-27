@@ -4966,7 +4966,6 @@
       const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, ga: Number(gf(x, 'gaUsers30')) || 0 }; }).filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; });
       if (!rows.length) return;
       const last = rows[rows.length - 1];
-      let goal = 350; try { goal = parseInt(gf(await fs_get_doc('siteContent/appGoals'), 'activeDevicesGoal'), 10) || 350; } catch (e) {}
       document.getElementById('dash-app-active').textContent = last.a30;
       document.getElementById('dash-app-sub').textContent = last.a7 + ' active this week' + (last.ga ? ' \u00b7 Analytics counts about ' + last.ga + ' incl. phones with notifications off' : '') + ' \u00b7 as of ' + last.date + ' (tap for details)';
     } catch (e) { const st = document.getElementById('dash-app-strip'); if (st) st.style.display = 'none'; }
@@ -7087,14 +7086,6 @@
         '<div class="m-col-label">' + (ago === 0 ? 'This wk' : ago + 'w ago') + '</div></div>';
     }).join('') + '</div>';
   }
-  async function saveAppGoal() {
-    const el = document.getElementById('app-goal-input'), st = document.getElementById('app-goal-status');
-    const n = parseInt(el.value, 10);
-    if (!(n > 0)) { st.textContent = 'Enter a number above 0'; return; }
-    try { await fs_patch_strict('siteContent/appGoals', { activeDevicesGoal: { integerValue: String(n) } }); st.textContent = 'Saved. The app picks it up next time the dashboard opens.'; }
-    catch (e) { st.textContent = 'Could not save: ' + e.message; }
-  }
-
   function renderMetrics(d) {
     const f = d.families, dv = d.devices, en = d.engagement, ch = d.chat, q = d.queues || {};
     const upd = document.getElementById('metrics-updated');
@@ -7258,8 +7249,6 @@
     (async function() {
       try {
         const body = document.getElementById('metrics-body');
-        const gd = await fs_get_doc('siteContent/appGoals');
-        const goal = parseInt(gf(gd, 'activeDevicesGoal'), 10) || 350;
         const sn = await fs_get_all('appMetricsDaily');
         const rows = (sn.documents || []).map(function(x) { return { date: gf(x, 'date'), a30: Number(gf(x, 'active30')) || 0, a7: Number(gf(x, 'active7')) || 0, ga: Number(gf(x, 'gaUsers30')) || 0, nw: Number(gf(x, 'newWeek')) || 0, nd: Number(gf(x, 'newToday')) || 0, am: Number(gf(x, 'approvedMembers')) || 0 }; })
           .filter(function(r) { return r.date; }).sort(function(a, b) { return a.date < b.date ? -1 : 1; }).slice(-60);
@@ -7270,15 +7259,13 @@
           // [date, cautious, likely, strong]. Edit here to adjust once the bulletin weekend and the first months are in.
           const FORECAST = [['2026-11-29', 270, 270, 270], ['2026-12-07', 320, 350, 390], ['2026-12-31', 360, 420, 480], ['2027-02-10', 400, 500, 600]];
           const t0 = Math.min(Date.parse(rows[0].date), Date.parse(FORECAST[0][0])), t1 = Date.parse('2027-02-15');
-          const top = Math.max(goal, 600, Math.max.apply(null, rows.map(function(r) { return Math.max(r.a30, r.ga); }))) * 1.08;
+          const top = Math.max(600, Math.max.apply(null, rows.map(function(r) { return Math.max(r.a30, r.ga); }))) * 1.08;
           const x = function(dateStr) { return pad + (Date.parse(dateStr) - t0) / (t1 - t0) * (W - 2 * pad); };
           const y = function(v) { return H - pad - (v / top) * (H - 2 * pad); };
           const line = function(key, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + rows.map(function(r) { return x(r.date).toFixed(1) + ',' + y(r[key]).toFixed(1); }).join(' ') + '"/>' + rows.map(function(r) { return '<circle cx="' + x(r.date).toFixed(1) + '" cy="' + y(r[key]).toFixed(1) + '" r="3" fill="' + color + '"><title>' + r.date + ': ' + r[key] + '</title></circle>'; }).join(''); };
           const fline = function(col, color) { return '<polyline fill="none" stroke="' + color + '" stroke-width="1.8" stroke-dasharray="2 4" points="' + FORECAST.map(function(f) { return x(f[0]).toFixed(1) + ',' + y(f[col]).toFixed(1); }).join(' ') + '"/>'; };
           const last = rows[rows.length - 1];
           chart = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-width:720px;">' +
-            '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + y(goal).toFixed(1) + '" y2="' + y(goal).toFixed(1) + '" stroke="#C9A84C" stroke-dasharray="5 4"/>' +
-            '<text x="' + (W - pad) + '" y="' + (y(goal) - 5).toFixed(1) + '" text-anchor="end" font-size="11" fill="#8B6914">Goal ' + goal + '</text>' +
             fline(1, '#9aa8b5') + fline(2, '#6b7f94') + fline(3, '#3f8f5f') +
             line('a30', '#5C1A2E') + line('a7', '#C17A8A') + (rows.some(function(r) { return r.ga > 0; }) ? (function() { const g = rows.filter(function(r) { return r.ga > 0; }); return '<polyline fill="none" stroke="#2a7f8f" stroke-width="2.5" points="' + g.map(function(r) { return x(r.date).toFixed(1) + ',' + y(r.ga).toFixed(1); }).join(' ') + '"/>' + g.map(function(r) { return '<circle cx="' + x(r.date).toFixed(1) + '" cy="' + y(r.ga).toFixed(1) + '" r="3" fill="#2a7f8f"><title>' + r.date + ' Analytics users: ' + r.ga + '</title></circle>'; }).join(''); })() : '') +
             '<text x="' + (W - pad) + '" y="' + (y(FORECAST[3][1]) + 12).toFixed(1) + '" text-anchor="end" font-size="10" fill="#7d8a97">cautious ' + FORECAST[3][1] + '</text>' +
@@ -7296,10 +7283,8 @@
             '<text x="' + pad + '" y="106" font-size="11" fill="#999">' + bars[0].date + '</text><text x="' + (W - pad) + '" y="106" text-anchor="end" font-size="11" fill="#999">' + bars[bars.length - 1].date + '</text></svg>' +
             '<div style="font-size:13px;color:var(--dusty-rose);margin-top:6px;">Approved Parish Family members: <b>' + last.am + '</b> &middot; a deeper tier than active devices (most people use the app without an account).</div>';
         }
-        const card = '<div class="card"><div class="card-title">App goal and growth</div>' +
-          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;"><label style="font-size:14px;">Goal: active devices (30 days)</label>' +
-          '<input type="number" min="1" class="form-input" id="app-goal-input" value="' + goal + '" style="max-width:110px;" />' +
-          '<button class="btn btn-primary" onclick="saveAppGoal()">Save goal</button><span id="app-goal-status" style="font-size:13px;color:var(--dusty-rose);"></span></div>' + chart + '</div>';
+        const card = '<div class="card"><div class="card-title">App growth</div>' +
+          '' + chart + '</div>';
         body.insertAdjacentHTML('beforeend', card);
       } catch (e) { /* the chart is optional; the rest of Metrics still shows */ }
     })();
