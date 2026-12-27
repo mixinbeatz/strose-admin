@@ -455,6 +455,15 @@
     .card { padding: 28px 32px; margin-bottom: 20px; }
     .stat-card { padding: 22px 24px; }
   }
+  /* Image Guide: copyable AI prompts */
+  .ig-prompt { border: 1px solid var(--hairline); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; background: var(--side); }
+  .ig-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .ig-prompt-title { font-size: 16px; font-weight: 600; color: var(--ink); }
+  .ig-prompt-where { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
+  .ig-prompt-text { background: #fff; border: 1px solid var(--field); border-radius: 12px; padding: 14px 16px; font-size: 14.5px; line-height: 1.6; color: var(--ink); user-select: all; -webkit-user-select: all; }
+  .ig-tip { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; }
+  .ig-copy { flex: 0 0 auto; min-width: 84px; }
+  .ig-copy.done { background: var(--success); border-color: var(--success); color: #fff; }
 </style>
 <!-- Analytics: Google Analytics 4 (web data stream), privacy-safe by design.
      Paste the portal stream's Measurement ID below (looks like G-XXXXXXXXXX). While it is
@@ -3025,11 +3034,40 @@
         <div class="card">
           <div class="card-title">📐 Image Guide</div>
           <div class="info-box"><strong>Short version:</strong> use any picture you like. The portal shrinks large files for you, and most places let you zoom and drag to frame the picture. What matters is the <em>shape</em> and keeping the important part in the <em>middle</em>, because phones and iPads show images at different sizes.</div>
+        </div>
 
-          <div class="form-label" style="margin:18px 0 6px;">Hero images — the wide banner at the top</div>
-          <div style="font-size:14px;line-height:1.6;color:var(--soil);">Used on announcements, reflections, ministry cards and the Welcome screen.
+        <div class="card">
+          <div class="card-title">✨ Copy a prompt for your AI helper</div>
+          <div style="font-size:14px;line-height:1.6;color:var(--ink-2);margin-bottom:16px;">Click <strong>Copy</strong>, paste it into ChatGPT, Gemini, Claude or any image AI, then replace the part in [BRACKETS] with what you want.</div>
+          <div class="ig-prompt">
+            <div class="ig-prompt-head">
+              <div><div class="ig-prompt-title">Wide banner (hero image)</div><div class="ig-prompt-where">Announcements, reflections, ministry cards, the Welcome screen</div></div>
+              <button type="button" class="btn btn-outline btn-sm ig-copy" onclick="copyImagePrompt('ig-hero',this)">Copy</button>
+            </div>
+            <div class="ig-prompt-text" id="ig-hero">Create a wide landscape banner image, 16:9 aspect ratio, at least 1800 pixels across. The main subject is in the center of the picture, with nothing important near the left or right edges. Do not put any text, words, letters or logos in the image. Warm, reverent, natural light. Subject: [DESCRIBE WHAT YOU WANT, e.g. the sanctuary of a Catholic church with morning light through the windows].</div>
+          </div>
+          <div class="ig-prompt">
+            <div class="ig-prompt-head">
+              <div><div class="ig-prompt-title">Flyer or poster</div><div class="ig-prompt-where">Pictures under an announcement (any shape works)</div></div>
+              <button type="button" class="btn btn-outline btn-sm ig-copy" onclick="copyImagePrompt('ig-flyer',this)">Copy</button>
+            </div>
+            <div class="ig-prompt-text" id="ig-flyer">Create a flyer for a parish event, tall (portrait) layout, about 1200 by 1800 pixels. Use very large, simple, easy to read text that is still readable on a phone screen. Keep the design clean with plenty of empty space. Use only this exact wording and do not add or change any words, dates or times: [TYPE THE EXACT TEXT, e.g. Parish Fish Fry / Friday, March 6 / 5:30 PM / Parish Hall].</div><div class="ig-tip">⚠️ AI often misspells words and invents dates. Read the finished flyer letter by letter before you post it.</div>
+          </div>
+          <div class="ig-prompt">
+            <div class="ig-prompt-head">
+              <div><div class="ig-prompt-title">Headshot</div><div class="ig-prompt-where">Staff, guest speakers, council members, Fr. Bing</div></div>
+              <button type="button" class="btn btn-outline btn-sm ig-copy" onclick="copyImagePrompt('ig-head',this)">Copy</button>
+            </div>
+            <div class="ig-prompt-text" id="ig-head">Edit this photo into a close-up, square headshot, at least 600 by 600 pixels. Put the face in the center with some room around the head and shoulders. Keep the person looking exactly like themselves. Plain, softly blurred background. Do not add text or change their clothing.</div><div class="ig-tip">Attach the person's photo when you paste this in. You crop it to a circle after you choose it here.</div>
+          </div>
+
+        </div>
+
+        <div class="card">
+          <div class="card-title">The details</div>
+          <div class="form-label" style="margin:6px 0 6px;">Hero images — the wide banner at the top</div>
+          <div style="font-size:14px;line-height:1.6;color:var(--soil);">
             <ul style="margin:8px 0 0 20px;">
-              <li><strong>Shape:</strong> wide landscape. Using AI? Ask for <em>"wide landscape banner, 16:9, main subject in the center, no text or words in the image."</em></li>
               <li><strong>Size:</strong> at least 1800 pixels across. After you choose it, zoom and drag to frame it.</li>
               <li><strong>Phones</strong> show it about twice as wide as tall. <strong>iPads</strong> show it wider and shorter. So keep faces, the altar or the main subject in the middle, away from the left and right edges.</li>
               <li><strong>No words in the picture.</strong> The title is placed on top, and the app darkens the photo with burgundy so the title is readable.</li>
@@ -3041,16 +3079,14 @@
             <ul style="margin:8px 0 0 20px;">
               <li><strong>Any shape works.</strong> They show full width and are never cropped. Tall flyers are fine, and people can tap to enlarge.</li>
               <li><strong>Make the text big.</strong> A phone screen is only about 390 pixels wide, so small print becomes unreadable. On iPads the card stays a comfortable width and doesn't stretch across the screen.</li>
-              <li><strong>Proofread AI flyers.</strong> AI often misspells words and invents dates or times. Read it letter by letter before sending.</li>
               <li><strong>Size:</strong> 1000–2000 pixels on the long side is plenty. Larger pictures are shrunk automatically.</li>
             </ul>
           </div>
 
-          <div class="form-label" style="margin:22px 0 6px;">Headshots — guest speakers, staff, council members, Fr. Bing</div>
+          <div class="form-label" style="margin:22px 0 6px;">Headshots</div>
           <div style="font-size:14px;line-height:1.6;color:var(--soil);">
             <ul style="margin:8px 0 0 20px;">
-              <li>A close-up, roughly square photo with the face in the center. You crop it to a circle after choosing it. They show small, so a tight crop reads best.</li>
-              <li>600 pixels or more is plenty.</li>
+              <li>A close-up, roughly square photo with the face in the center. They show small, so a tight crop reads best. 600 pixels or more is plenty.</li>
             </ul>
           </div>
 
@@ -15425,6 +15461,30 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
+</script>
+<script>
+/* Image Guide: copy a prompt to the clipboard */
+function copyImagePrompt(id, btn) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var text = el.innerText.trim();
+  function done() {
+    var old = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.classList.add('done');
+    setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 2000);
+  }
+  function fallback() {
+    try {
+      var r = document.createRange(); r.selectNodeContents(el);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      var ok = document.execCommand('copy'); sel.removeAllRanges();
+      if (ok) done(); else showToast('Select the text and copy it by hand.', 'error');
+    } catch (e) { showToast('Select the text and copy it by hand.', 'error'); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
 </script>
 </body>
 </html>
