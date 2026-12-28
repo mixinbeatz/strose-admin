@@ -590,6 +590,7 @@
       <div class="nav-group collapsed">
         <div class="nav-item staff-only" onclick="showPage('events',this)"><span class="nav-icon">📅</span> Events</div>
         <div class="nav-item staff-only ministry-leader" onclick="showPage('rsvps',this)"><span class="nav-icon">🙋</span> RSVPs</div>
+        <div class="nav-item staff-only ministry-leader" data-ministry="bricks" onclick="showPage('brick-orders',this);loadBrickOrders()"><span class="nav-icon">🧱</span> Brick Orders <span class="nav-badge" id="brick-count" style="display:none">0</span></div>
         <div class="nav-item ministry-leader" onclick="showPage('ministry-documents',this);loadMinistryDocuments()"><span class="nav-icon">📄</span> Calendar &amp; Documents</div>
         <div class="nav-subsection-toggle staff-only collapsed" onclick="toggleNavSection(this)"><span>All Ministries</span><span class="nav-chevron">▾</span></div>
         <div class="nav-group collapsed" id="ministries-nav-list"></div>
@@ -2317,6 +2318,31 @@
           <div id="welcome-media-photo"></div>
         </div>
       </div>
+      <div class="page" id="page-brick-orders">
+        <div class="card">
+          <div class="card-title">🧱 Brick Orders</div>
+          <div class="info-box">Orders from the website's Brick Order form (saintroseanthem.org/brick-order.html), newest first. Set each order's status as it moves along. Use Copy engraving text when you set up the machine.</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+            <label style="font-size:14px;">Show</label>
+            <select class="form-select" id="brick-filter" style="width:auto;" onchange="renderBrickOrders()">
+              <option value="open">Open orders (New, Paid, Engraved)</option>
+              <option value="pending">New</option>
+              <option value="paid">Paid</option>
+              <option value="engraved">Engraved</option>
+              <option value="installed">Installed</option>
+              <option value="canceled">Canceled</option>
+              <option value="all">Everything</option>
+            </select>
+          </div>
+          <div id="brick-orders-list"><div style="color:var(--dusty-rose);font-size:14px;">Loading...</div></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">Order form settings</div>
+          <div class="info-box">Everything the website form shows comes from here, so nothing needs a code change. Price can be a tier ($, $$, $$$) until you have the real amounts, then type the amount (for example $250). The size, lines and characters should match what the engraving machine can do.</div>
+          <div id="brick-settings-body"><div style="color:var(--dusty-rose);font-size:14px;">Loading...</div></div>
+        </div>
+      </div>
+
       <div class="page" id="page-church-history">
         <div class="card">
           <div class="card-title">🏛️ Church History</div>
@@ -3297,7 +3323,7 @@
   // below. These are just fallback display names shown briefly before that
   // fetch completes, or if it fails; the live fetch always wins once it
   // finishes loading.
-  const MINISTRY_NAME_DEFAULTS = { cda: 'Catholic Daughters', mens: "Men's Ministry", music: 'Music Ministry' };
+  const MINISTRY_NAME_DEFAULTS = { cda: 'Catholic Daughters', mens: "Men's Ministry", music: 'Music Ministry', bricks: 'Brick Orders' };
   let MINISTRY_NAME_MAP = Object.assign({}, MINISTRY_NAME_DEFAULTS);
   let ministryRegistry = Object.keys(MINISTRY_NAME_DEFAULTS).map(id => ({ id: id, name: MINISTRY_NAME_DEFAULTS[id] }));
   const STAFF_NAME_MAP = {
@@ -3543,6 +3569,7 @@
     }
     initPortalHistory();
     refreshAnnReqBadge();
+    if (isMatt || isOwnerOrAdmin || myMins.indexOf('bricks') >= 0) refreshBrickBadge();
   }
 
   // ── "Send emails from" — which Gmail account compose windows open in ──
@@ -3743,7 +3770,7 @@
     if(el) el.classList.add('active');
     window.scrollTo(0,0);
     closeSidebar();
-    const titles = {'church-history':'Church History',rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','parish-settings':'Parish Settings','council-chair':'My Council'};
+    const titles = {'brick-orders':'Brick Orders','church-history':'Church History',rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','parish-settings':'Parish Settings','council-chair':'My Council'};
     document.getElementById('page-title').textContent = titles[id]||id;
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = titles[id]||id;
     _portalPage = id;
@@ -6588,6 +6615,8 @@
         newMap[id] = name;
         list.push({ id: id, name: name });
       });
+      // Brick Orders is a portal-only role (no app ministry card), so it is added here, not stored in `ministries`.
+      if (!newMap.bricks) { newMap.bricks = 'Brick Orders'; list.push({ id: 'bricks', name: 'Brick Orders' }); }
       list.sort((a, b) => a.name.localeCompare(b.name));
       MINISTRY_NAME_MAP = newMap;
       ministryRegistry = list;
@@ -14227,6 +14256,184 @@
       setTimeout(() => document.getElementById('ch-success').style.display = 'none', 4000);
       showToast('Church History saved!', 'success');
     } catch (e) { showToast('Error saving.', 'error'); }
+  }
+  // ── Brick Orders ──
+  const BRICK_STATUSES = [['pending', 'New'], ['paid', 'Paid'], ['engraved', 'Engraved'], ['installed', 'Installed'], ['canceled', 'Canceled']];
+  let brickCfg = null;
+  let brickOrdersCache = [];
+  function brickDefaults() {
+    return {
+      enabled: false,
+      intro: 'Honor a loved one, mark a milestone or leave a lasting gift to our parish with an engraved brick.',
+      instructions: 'Payment is arranged with the parish office after your order is received.',
+      phone: '6234659740', email: '',
+      sizes: [
+        { id: '4x8', label: '4" x 8" brick', lines: 3, chars: 20, price: '$$', enabled: true },
+        { id: '8x8', label: '8" x 8" brick', lines: 6, chars: 20, price: '$$$', enabled: true },
+      ],
+      symbols: [],
+    };
+  }
+  async function loadBrickSettings() {
+    const body = document.getElementById('brick-settings-body');
+    const cfg = brickDefaults();
+    let doc = null;
+    try { doc = await fs_get_doc('siteContent/brickOrders'); } catch (e) { doc = null; }
+    if (doc && doc.fields) {
+      const j = function(k, d) { try { const v = JSON.parse(gf(doc, k) || ''); return Array.isArray(v) ? v : d; } catch (e) { return d; } };
+      cfg.enabled = gf(doc, 'enabled') === true;
+      if (gf(doc, 'intro') != null) cfg.intro = gf(doc, 'intro') || '';
+      if (gf(doc, 'instructions') != null) cfg.instructions = gf(doc, 'instructions') || '';
+      if (gf(doc, 'contactPhone') != null) cfg.phone = gf(doc, 'contactPhone') || '';
+      if (gf(doc, 'contactEmail') != null) cfg.email = gf(doc, 'contactEmail') || '';
+      cfg.sizes = j('sizesJson', cfg.sizes);
+      cfg.symbols = j('symbolsJson', cfg.symbols);
+    }
+    brickCfg = cfg;
+    brickRenderSettings(!(doc && doc.fields));
+  }
+  function brickRenderSettings(isNew) {
+    const c = brickCfg; const body = document.getElementById('brick-settings-body');
+    if (!c || !body) return;
+    const num = function(v) { return v == null ? '' : v; };
+    const sizeRows = c.sizes.map(function(sz, i) {
+      return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <input class="form-input" style="flex:2;min-width:160px;" placeholder="Name, for example 4 x 8 brick" value="${escHtml(sz.label || '')}" oninput="brickSet('sizes',${i},'label',this.value)">
+        <label style="font-size:13px;">Lines <input type="number" min="1" max="12" class="form-input" style="width:70px;display:inline-block;" value="${num(sz.lines)}" oninput="brickSet('sizes',${i},'lines',this.value)"></label>
+        <label style="font-size:13px;">Characters per line <input type="number" min="1" max="60" class="form-input" style="width:80px;display:inline-block;" value="${num(sz.chars)}" oninput="brickSet('sizes',${i},'chars',this.value)"></label>
+        <label style="font-size:13px;">Price <input class="form-input" style="width:90px;display:inline-block;" placeholder="$$" value="${escHtml(sz.price || '')}" oninput="brickSet('sizes',${i},'price',this.value)"></label>
+        <label style="font-size:13px;"><input type="checkbox" ${sz.enabled !== false ? 'checked' : ''} onchange="brickSet('sizes',${i},'enabled',this.checked)"> Offered</label>
+        <button class="btn btn-outline btn-sm" onclick="brickRemove('sizes',${i})">Remove</button></div>`;
+    }).join('');
+    const symRows = c.symbols.map(function(sy, i) {
+      return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <input class="form-input" style="flex:2;min-width:160px;" placeholder="Symbol, for example Cross" value="${escHtml(sy.label || '')}" oninput="brickSet('symbols',${i},'label',this.value)">
+        <label style="font-size:13px;">Extra cost <input class="form-input" style="width:90px;display:inline-block;" placeholder="(none)" value="${escHtml(sy.price || '')}" oninput="brickSet('symbols',${i},'price',this.value)"></label>
+        <label style="font-size:13px;"><input type="checkbox" ${sy.enabled !== false ? 'checked' : ''} onchange="brickSet('symbols',${i},'enabled',this.checked)"> Offered</label>
+        <button class="btn btn-outline btn-sm" onclick="brickRemove('symbols',${i})">Remove</button></div>`;
+    }).join('');
+    body.innerHTML = (isNew ? '<div class="info-box" style="border-color:var(--gold);">Nothing is saved yet. These are starting values; adjust them and press Save. The website form stays closed until you tick "Accept orders".</div>' : '') +
+      `<div class="form-group"><label style="font-size:14px;"><input type="checkbox" id="brick-enabled" ${c.enabled ? 'checked' : ''}> <strong>Accept orders</strong> (when off, the form tells people to call or email instead)</label></div>
+      <div class="form-group"><label class="form-label">Intro text at the top of the form</label><textarea class="form-textarea" id="brick-intro">${escHtml(c.intro)}</textarea></div>
+      <div class="form-group"><label class="form-label">How ordering and payment work (shown above the Submit button)</label><textarea class="form-textarea" id="brick-instructions">${escHtml(c.instructions)}</textarea></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div class="form-group" style="flex:1;min-width:200px;"><label class="form-label">Contact phone</label><input class="form-input" id="brick-phone" value="${escHtml(c.phone)}"></div>
+        <div class="form-group" style="flex:1;min-width:200px;"><label class="form-label">Contact email</label><input class="form-input" id="brick-email" value="${escHtml(c.email)}"></div>
+      </div>
+      <div style="font-family:'Cinzel',serif;font-size:13px;color:var(--burgundy);margin:14px 0 8px;">BRICK SIZES</div>${sizeRows || '<div style="font-size:13px;color:var(--dusty-rose);margin-bottom:8px;">No sizes yet.</div>'}
+      <button class="btn btn-outline btn-sm" onclick="brickAdd('sizes')">+ Add a size</button>
+      <div style="font-family:'Cinzel',serif;font-size:13px;color:var(--burgundy);margin:18px 0 8px;">SYMBOLS (optional; text only is always available)</div>${symRows || '<div style="font-size:13px;color:var(--dusty-rose);margin-bottom:8px;">No symbols. The form will not show a symbol choice.</div>'}
+      <button class="btn btn-outline btn-sm" onclick="brickAdd('symbols')">+ Add a symbol</button>
+      <div class="btn-row" style="margin-top:18px;"><button class="btn btn-primary" onclick="saveBrickSettings()">Save settings</button><span id="brick-settings-status" style="font-size:13px;color:var(--dusty-rose);margin-left:10px;"></span></div>`;
+  }
+  function brickSet(kind, i, key, val) {
+    const row = brickCfg && brickCfg[kind] && brickCfg[kind][i]; if (!row) return;
+    row[key] = (key === 'lines' || key === 'chars') ? (parseInt(val, 10) || 0) : val;
+  }
+  function brickAdd(kind) {
+    brickBrickSyncTop();
+    const id = (kind === 'sizes' ? 'size' : 'sym') + Date.now().toString(36);
+    brickCfg[kind].push(kind === 'sizes' ? { id: id, label: '', lines: 3, chars: 20, price: '$', enabled: true } : { id: id, label: '', price: '', enabled: true });
+    brickRenderSettings(false);
+  }
+  function brickRemove(kind, i) { brickBrickSyncTop(); brickCfg[kind].splice(i, 1); brickRenderSettings(false); }
+  function brickBrickSyncTop() {
+    const g = function(id) { const el = document.getElementById(id); return el ? el.value : null; };
+    const en = document.getElementById('brick-enabled');
+    if (en) brickCfg.enabled = en.checked;
+    if (g('brick-intro') != null) brickCfg.intro = g('brick-intro');
+    if (g('brick-instructions') != null) brickCfg.instructions = g('brick-instructions');
+    if (g('brick-phone') != null) brickCfg.phone = g('brick-phone');
+    if (g('brick-email') != null) brickCfg.email = g('brick-email');
+  }
+  async function saveBrickSettings() {
+    brickBrickSyncTop();
+    const c = brickCfg; const st = document.getElementById('brick-settings-status');
+    const sizes = c.sizes.filter(function(x) { return (x.label || '').trim(); });
+    for (const x of sizes) { if (x.enabled !== false && (!(x.lines >= 1) || !(x.chars >= 1))) { showToast('"' + x.label + '" needs lines and characters per line, or untick Offered.', 'error'); return; } }
+    if (c.enabled && !sizes.some(function(x) { return x.enabled !== false; })) { showToast('Add at least one offered size before accepting orders.', 'error'); return; }
+    const symbols = c.symbols.filter(function(x) { return (x.label || '').trim(); });
+    try {
+      await fs_patch('siteContent/brickOrders', {
+        enabled: { booleanValue: !!c.enabled },
+        intro: { stringValue: (c.intro || '').trim() },
+        instructions: { stringValue: (c.instructions || '').trim() },
+        contactPhone: { stringValue: (c.phone || '').trim() },
+        contactEmail: { stringValue: (c.email || '').trim() },
+        sizesJson: { stringValue: JSON.stringify(sizes.map(function(x) { return { id: x.id, label: x.label.trim(), lines: x.lines, chars: x.chars, price: (x.price || '').trim(), enabled: x.enabled !== false }; })) },
+        symbolsJson: { stringValue: JSON.stringify(symbols.map(function(x) { return { id: x.id, label: x.label.trim(), price: (x.price || '').trim(), enabled: x.enabled !== false }; })) },
+        updatedAt: { stringValue: new Date().toISOString() },
+      });
+      c.sizes = sizes; c.symbols = symbols;
+      brickRenderSettings(false);
+      showToast('Brick order settings saved!', 'success');
+    } catch (e) { showToast('Error saving.', 'error'); }
+  }
+  async function loadBrickOrders() {
+    loadBrickSettings();
+    const list = document.getElementById('brick-orders-list');
+    if (!list) return;
+    list.innerHTML = '<div style="color:var(--dusty-rose);font-size:14px;">Loading...</div>';
+    try {
+      const res = await fs_get('brickOrders');
+      brickOrdersCache = (res.documents || []).sort(function(a, b) { return new Date(gf(b, 'submittedAt') || 0) - new Date(gf(a, 'submittedAt') || 0); });
+      brickUpdateBadge();
+      renderBrickOrders();
+    } catch (e) { list.innerHTML = '<div style="color:var(--danger);">Error loading orders.</div>'; }
+  }
+  function brickUpdateBadge() {
+    const n = brickOrdersCache.filter(function(d) { return (gf(d, 'status') || 'pending') === 'pending'; }).length;
+    const b = document.getElementById('brick-count');
+    if (b) { b.textContent = n; b.style.display = n > 0 ? '' : 'none'; }
+  }
+  async function refreshBrickBadge() {
+    try { const res = await fs_get('brickOrders'); brickOrdersCache = res.documents || []; brickUpdateBadge(); } catch (e) {}
+  }
+  function renderBrickOrders() {
+    const list = document.getElementById('brick-orders-list'); if (!list) return;
+    const f = (document.getElementById('brick-filter') || {}).value || 'open';
+    const docs = brickOrdersCache.filter(function(d) {
+      const st = gf(d, 'status') || 'pending';
+      return f === 'all' ? true : f === 'open' ? (st === 'pending' || st === 'paid' || st === 'engraved') : st === f;
+    });
+    if (!docs.length) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">🧱</div><div class="empty-title">No orders here</div><div class="empty-sub">Orders from the website form show up here.</div></div>'; return; }
+    list.innerHTML = docs.map(function(d) {
+      const id = docId(d);
+      const st = gf(d, 'status') || 'pending';
+      let lines = []; try { lines = JSON.parse(gf(d, 'engravingJson') || '[]'); } catch (e) {}
+      const when = gf(d, 'submittedAt') ? new Date(gf(d, 'submittedAt')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+      const phone = gf(d, 'phone') || '', email = gf(d, 'email') || '', addr = gf(d, 'address') || '', notes = gf(d, 'comments') || '';
+      const opts = BRICK_STATUSES.map(function(x) { return '<option value="' + x[0] + '"' + (x[0] === st ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+      return `<div class="partner-card" style="margin-bottom:14px;">
+        <div class="partner-card-header"><div class="partner-name">${escHtml(gf(d, 'name') || 'Unnamed')}</div>
+          <div style="display:flex;gap:8px;align-items:center;"><span style="font-size:12px;color:var(--dusty-rose);">${escHtml(when)}</span>
+          <select class="form-select" style="width:auto;" onchange="brickSetStatus('${id}',this.value)">${opts}</select></div></div>
+        <div class="partner-meta">${escHtml(gf(d, 'sizeLabel') || '')}${gf(d, 'symbol') ? ' · Symbol: ' + escHtml(gf(d, 'symbol')) : ''}${gf(d, 'price') ? ' · Price shown: ' + escHtml(gf(d, 'price')) : ''}</div>
+        <div style="margin:10px 0;padding:10px 14px;background:var(--sand);border:1px solid var(--linen);border-radius:6px;font-family:monospace;font-size:14px;line-height:1.6;white-space:pre-wrap;">${lines.map(function(l) { return escHtml(l); }).join('\n') || '(no engraving text)'}</div>
+        <div style="font-size:13px;color:var(--soil);">${phone ? escHtml(phone) + ' · ' : ''}${email ? '<a href="mailto:' + escHtml(email) + '">' + escHtml(email) + '</a>' : ''}${addr ? '<br>' + escHtml(addr) : ''}</div>
+        ${notes ? '<div style="font-size:13px;color:var(--soil);margin-top:6px;"><strong>Notes:</strong> ' + escHtml(notes) + '</div>' : ''}
+        <div class="btn-row" style="margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="brickCopy('${id}')">Copy engraving text</button><button class="btn btn-outline btn-sm" onclick="brickDelete('${id}')">Delete</button></div>
+      </div>`;
+    }).join('');
+  }
+  async function brickSetStatus(id, status) {
+    try {
+      await fs_patch('brickOrders/' + id, { status: { stringValue: status }, statusUpdatedAt: { stringValue: new Date().toISOString() } });
+      const d = brickOrdersCache.find(function(x) { return docId(x) === id; });
+      if (d && d.fields) d.fields.status = { stringValue: status };
+      brickUpdateBadge();
+      showToast('Status updated.', 'success');
+    } catch (e) { showToast('Could not update.', 'error'); }
+  }
+  function brickCopy(id) {
+    const d = brickOrdersCache.find(function(x) { return docId(x) === id; }); if (!d) return;
+    let lines = []; try { lines = JSON.parse(gf(d, 'engravingJson') || '[]'); } catch (e) {}
+    try { navigator.clipboard.writeText(lines.join('\n')); showToast('Engraving text copied.', 'success'); } catch (e) { showToast('Could not copy.', 'error'); }
+  }
+  async function brickDelete(id) {
+    if (!confirm('Delete this order permanently? This cannot be undone.')) return;
+    try { await fs_delete('brickOrders/' + id); brickOrdersCache = brickOrdersCache.filter(function(x) { return docId(x) !== id; }); brickUpdateBadge(); renderBrickOrders(); showToast('Order deleted.', 'success'); }
+    catch (e) { showToast('Could not delete.', 'error'); }
   }
   async function loadGallery() {
     try {
