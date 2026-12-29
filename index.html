@@ -2247,7 +2247,7 @@
       <div class="page" id="page-leader-tracker">
         <div class="card">
           <div class="card-title">📋 Ministry Leaders</div>
-          <div class="info-box">Every ministry and who's currently assigned to lead it. Ministries with no leader show as Unassigned -- use Onboard Ministry Leader to fill the slot.</div>
+          <div class="info-box">Every ministry and who's currently assigned to lead it. Click a ministry name to add a leader to it. Ministries with no leader show as Unassigned.</div>
           <div style="margin:0 0 14px;padding:10px 12px;background:var(--linen);border-radius:6px;">
             <div style="font-size:13px;color:var(--soil);margin-bottom:8px;">Add members who already picked a ministry at sign-up to that ministry's group chat (only where the ministry's chat is on; nobody already set up or removed is changed).</div>
             <button class="btn btn-outline btn-sm" id="chat-backfill-btn" onclick="backfillMinistryChat()">Add existing members to ministry chats</button>
@@ -6737,6 +6737,13 @@
     document.getElementById('ol-success').style.display = 'none';
     document.getElementById('ol-welcome-letter-box').style.display = 'none';
   }
+  // Ministry Leaders page: clicking a ministry name opens the onboard form with that ministry picked.
+  function addLeaderFor(ministryId) {
+    showPage('onboard-leader', document.querySelector('.nav-item[onclick*="\'onboard-leader\'"]'));
+    clearOnboardForm();
+    renderOnboardMinistrySelect(ministryId);
+    document.getElementById('ol-name').focus();
+  }
   function ministryDisplayName(id) {
     return MINISTRY_NAME_MAP[id] || (typeof ONBOARD_COUNCIL_LABELS !== 'undefined' && ONBOARD_COUNCIL_LABELS[id]) || (id.charAt(0).toUpperCase() + id.slice(1) + ' Ministry');
   }
@@ -6885,9 +6892,24 @@
     btn.textContent = 'Creating account...';
 
     try {
-      const body = { email, role, parish: 'saint-rose-anthem' };
+      // grantRole saves exactly the role and ministries it is sent, so look the person up first
+      // and ADD to what they already have. If the lookup fails, stop rather than risk overwriting.
+      const listRes = await fetch(FUNCTIONS_BASE + '/listStaffAccounts', { headers: await authHeaders() });
+      const listData = await listRes.json().catch(function() { return {}; });
+      if (!listRes.ok) throw new Error('Could not check for an existing account, so nothing was changed. Please try again.');
+      const existing = (listData.accounts || []).find(function(a) { return (a.email || '').toLowerCase() === email.toLowerCase(); });
+      // Choosing "Ministry Leader" for someone with another role (admin, staff...) keeps that role.
+      const finalRole = (existing && existing.role && role === 'ministry') ? existing.role : role;
+      if (existing && existing.role && finalRole !== existing.role &&
+          !confirm(email + ' is currently ' + roleDisplay(existing.role) + '. Change their role to ' + roleDisplay(finalRole) + '? Their ministries are kept.')) {
+        throw new Error('Cancelled -- nothing was changed.');
+      }
+      const hasSignedIn = !!(existing && existing.lastSignInTime);
+      const body = { email, role: finalRole, parish: 'saint-rose-anthem' };
       // Any role can also lead ministries (e.g. an admin who leads the Safety Team).
-      const mList = buildMinistryList(ministry, checkedValues('.ol-extra'));
+      const picked = buildMinistryList(ministry, checkedValues('.ol-extra'));
+      const current = existing ? accountMinistryIds(existing) : [];
+      const mList = buildMinistryList(current[0], current.slice(1).concat(picked));
       if (mList.length) {
         body.ministry = mList[0];
         body.ministries = mList;
@@ -6897,25 +6919,30 @@
       const grantRes = grant.res, grantData = grant.data;
       if (!grantRes.ok) throw new Error(grantData.error || 'Could not create the account.');
 
-      btn.textContent = 'Sending invite...';
-      const inviteRes = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=' + API_KEY, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: email })
-      });
-      const inviteData = await inviteRes.json();
-      if (!inviteRes.ok) throw new Error((inviteData.error && inviteData.error.message) || 'Account created, but the invite email failed to send.');
+      if (!hasSignedIn) {
+        btn.textContent = 'Sending invite...';
+        const inviteRes = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=' + API_KEY, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: email })
+        });
+        const inviteData = await inviteRes.json();
+        if (!inviteRes.ok) throw new Error((inviteData.error && inviteData.error.message) || 'Account created, but the invite email failed to send.');
+      }
 
       const successEl = document.getElementById('ol-success');
-      successEl.innerHTML = 'Account created for ' + escHtml(email) + '. An email to set their password has been sent automatically.';
+      const nowLeads = (body.ministries || []).map(ministryLabel).join(', ');
+      successEl.innerHTML = (existing ? 'Updated ' : 'Account created for ') + escHtml(email) + '.' +
+        (nowLeads ? ' They now lead: ' + escHtml(nowLeads) + '.' : '') +
+        (hasSignedIn ? ' They keep their current password, so no password email was sent.' : ' An email to set their password has been sent automatically.');
       successEl.style.display = 'block';
-      showToast('Account created and invite sent!', 'success');
+      showToast(hasSignedIn ? 'Account updated.' : (existing ? 'Account updated and invite sent!' : 'Account created and invite sent!'), 'success');
 
       const leadsText = (body.ministries || []).map(ministryLabel).join(' and ');
-      const roleLabel = role === 'ministry' ? (leadsText + ' leader') : roleDisplay(role) + (leadsText ? ' and ' + leadsText + ' leader' : '');
-      const subject = 'Welcome to the Saint Rose Portal, ' + name.split(' ')[0] + '!';
+      const roleLabel = finalRole === 'ministry' ? (leadsText + ' leader') : roleDisplay(finalRole) + (leadsText ? ' and ' + leadsText + ' leader' : '');
+      const subject = hasSignedIn ? 'Your Saint Rose Portal access has been updated' : 'Welcome to the Saint Rose Portal, ' + name.split(' ')[0] + '!';
       const firstName = name.split(' ')[0];
-      const roleDescription = (role === 'ministry')
+      const roleDescription = (finalRole === 'ministry')
         ? 'update your ministry information and post messages to your members'
         : 'manage parish content';
       const letterLines = [
@@ -6932,6 +6959,15 @@
         'Welcome to the team!',
         'Mark'
       ];
+      if (hasSignedIn) {
+        letterLines.splice(2, letterLines.length - 2,
+          'Your portal access has been updated. You are now our ' + roleLabel + '.',
+          '',
+          'Log in at portal.saintroseanthem.org with the same email and password as before. If you are already logged in, log out and back in to see the change.',
+          '',
+          'Thank you!',
+          'Mark');
+      }
       const letterBody = letterLines.join(String.fromCharCode(10));
       const gmailUrl = gmailComposeBase() + '&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(letterBody);
       document.getElementById('ol-welcome-btn').onclick = () => window.open(gmailUrl, '_blank');
@@ -7420,7 +7456,7 @@
               accountRowEditFormHtml(a) +
             '</div>';
         }).join('') : '<span style="color:var(--dusty-rose);font-style:italic;">Unassigned</span>';
-        return '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--linen);"><div style="font-family:Cinzel,serif;font-size:14px;color:var(--burgundy);flex-shrink:0;width:200px;">' + escHtml(m.name) + '</div><div style="flex:1;">' + rows + '</div></div>';
+        return '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--linen);"><div style="flex-shrink:0;width:200px;"><button type="button" title="Add a leader to this ministry" onclick="addLeaderFor(\'' + m.id + '\')" style="background:none;border:none;padding:0;cursor:pointer;text-align:left;font-family:Cinzel,serif;font-size:14px;color:var(--burgundy);text-decoration:underline;text-underline-offset:3px;">' + escHtml(m.name) + '</button><div style="font-size:11px;color:var(--dusty-rose);margin-top:2px;">+ Add leader</div></div><div style="flex:1;">' + rows + '</div></div>';
       }).join('');
 
       if (otherAccounts.length) {
