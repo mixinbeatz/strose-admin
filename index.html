@@ -689,6 +689,15 @@
 
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard">
+        <div class="card">
+          <div class="card-title">📌 Quick Actions</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="showPage('events',navItem('events'))">Add / Import Events</button>
+            <button class="btn btn-primary" onclick="showPage('announcement',navItem('announcement'))">Post Announcement</button>
+            <button class="btn btn-outline" onclick="showPage('approvals',navItem('approvals'))">Review Approvals</button>
+            <button class="btn btn-outline staff-only" onclick="showPage('directory',navItem('directory'))">Parish Family Directory</button>
+          </div>
+        </div>
         <div class="owner-admin-only" style="display:none;">
           <div class="dash-section-title">App engagement</div>
           <div class="stat-card clickable" id="dash-app-strip" style="border-top-color:var(--gold);cursor:pointer;" onclick="showPage('metrics',navItem('metrics'));loadMetrics()">
@@ -748,15 +757,6 @@
         <div class="card staff-only" id="dash-otherforms-card">
           <div class="card-title">📋 Other Registrations &amp; Forms</div>
           <div id="dash-otherforms-list"><div style="color:var(--dusty-rose);font-size:13px;">Loading...</div></div>
-        </div>
-        <div class="card">
-          <div class="card-title">📌 Quick Actions</div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;">
-            <button class="btn btn-gold" onclick="showPage('events',navItem('events'))">Add / Import Events</button>
-            <button class="btn btn-primary" onclick="showPage('announcement',navItem('announcement'))">Post Announcement</button>
-            <button class="btn btn-outline" onclick="showPage('approvals',navItem('approvals'))">Review Approvals</button>
-            <button class="btn btn-outline staff-only" onclick="showPage('directory',navItem('directory'))">Parish Family Directory</button>
-          </div>
         </div>
         <div class="card">
           <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
