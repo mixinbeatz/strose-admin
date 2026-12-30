@@ -636,6 +636,7 @@
       <div class="nav-group collapsed">
         <div class="nav-item staff-only" onclick="showPage('directory',this)"><span class="nav-icon">📋</span> Parish Family Directory</div>
         <div class="nav-item staff-only" onclick="showPage('live-screen',this);loadLiveScreenSettings()"><span class="nav-icon">📺</span> Live Screen</div>
+        <div class="nav-item staff-only" onclick="showPage('app-picture',this);loadAppPicture()"><span class="nav-icon">📱</span> iPad Home Picture</div>
       </div>
 
       <!-- WEBSITE + ADMIN -->
@@ -1984,6 +1985,23 @@
         </div>
       </div>
       <!-- LIVE SCREEN -->
+      <div class="page" id="page-app-picture">
+        <div class="card">
+          <div class="card-title">📱 iPad Home Picture</div>
+          <div class="info-box">Shown on the right side of the app's Home screen when an iPad or tablet is held sideways. When framing, line the crucifix up with the dashed center line. Phones don't show it. A change here reaches the app without a new build.</div>
+          <img id="app-picture-current" alt="Current picture" style="width:100%;max-width:320px;aspect-ratio:1168/1350;object-fit:cover;border-radius:12px;display:block;background:var(--linen);margin-bottom:12px;" />
+          <div class="btn-row">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">Upload a picture<input type="file" accept="image/*" style="display:none;" onchange="pickAppPicture(this)" /></label>
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetAppPicture()">Use the built-in picture</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Use a picture from the website</div>
+          <div class="info-box">On the website, right-click the picture, choose Copy Image Address, and paste it here. You can frame it before it saves; the dashed center line is only a guide. The app keeps its own copy, so later website changes don't change the app.</div>
+          <div class="form-group"><input class="form-input" id="app-picture-link" type="url" placeholder="https://..." /></div>
+          <div class="btn-row"><button type="button" class="btn btn-outline btn-sm" onclick="useAppPictureLink()">Frame this picture</button></div>
+        </div>
+      </div>
       <div class="page" id="page-live-screen">
         <div class="card">
           <div class="card-title">📺 Live Screen</div>
@@ -3771,7 +3789,7 @@
     if(el) el.classList.add('active');
     window.scrollTo(0,0);
     closeSidebar();
-    const titles = {'brick-orders':'Brick Orders','church-history':'Church History',rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','parish-settings':'Parish Settings','council-chair':'My Council'};
+    const titles = {'brick-orders':'Brick Orders','church-history':'Church History',rsvps:'RSVPs','whats-new':"What's New Tags",metrics:'Metrics',dashboard:'Dashboard',events:'Events',announcement:'Post Announcement',fastblast:'Fast Blast',reflection:'Weekly Reflection','parish-development':'Parish Development',daily:'Daily Reflection',songsheet:'Mass Songsheet',welcome:'Welcome Message','hero-media':'Hero Section','welcome-media':'Welcome Section',gallery:'Homepage Gallery','around-parish':'Around the Parish','parish-dev-media':'Parish Development','bulletin-images':'Bulletin Images','ministry-booklet':'Ministry Booklet','form-settings':'Form Settings','mass-schedule':'Mass Schedule',sacraments:'Sacraments','live-screen':'Live Screen','app-picture':'iPad Home Picture',councils:'Pastoral, Finance & Development Council','council-inquiries':'Council Inquiries','signup-forms':'Forms & Sign-ups','parish-staff':'Parish Staff Directory','ministry-documents':'Ministry Documents','serving-roles':'Serving Roles','funeral-planning':'Funeral Planning Forms','onboard-council':'Onboard Council Lead','music-ministry':'Music Ministry','music-members':'Music Ministry Members',approvals:'Parish Family Approvals',partners:'Advertising Requests',directory:'Parish Family Directory','reported-listings':'Reported Listings','needs-review':'Needs Review','ministry-post':'Post to Members','cda-members':'My Members','submit-event':'Submit Event','event-requests':'Event Requests','contact-requests':'Contact Requests','app-reports':'App Reports',intention:'Mass Intentions','my-ministry':'My Ministry','onboard-leader':'Onboard Ministry Leader','leader-tracker':'Ministry Leaders','image-guide':'Image Guide','parish-settings':'Parish Settings','council-chair':'My Council'};
     document.getElementById('page-title').textContent = titles[id]||id;
     var mpt = document.getElementById('mobile-page-title'); if(mpt) mpt.textContent = titles[id]||id;
     _portalPage = id;
@@ -6170,6 +6188,10 @@
     ctx.clearRect(0, 0, cv.width, cv.height);
     // the canvas IS the banner: what you see is exactly what gets saved
     ctx.drawImage(heroCrop.img, f.x, f.y, f.w, f.h, 0, 0, cv.width, cv.height);
+    if (heroCrop.guide) {
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.moveTo(cv.width / 2, 0); ctx.lineTo(cv.width / 2, cv.height); ctx.stroke(); ctx.restore();
+    }
   }
   function heroCropZoom(v) {
     if (!heroCrop.img) return;
@@ -6189,7 +6211,7 @@
         const cv = document.getElementById('hero-crop-canvas');
         opts = opts || {};
         cv.width = 1200; cv.height = Math.round(1200 / (opts.ratio || HERO_RATIO));
-        heroCrop = { img: img, zoom: 1, fx: 0, fy: 0, onUrl: onUrl, folder: folder || 'announcements', busy: false, ratio: opts.ratio || 0, outW: opts.outW || HERO_W, outH: opts.outH || HERO_H, onBase64: opts.onBase64 || null, file: file };
+        heroCrop = { img: img, zoom: 1, fx: 0, fy: 0, onUrl: onUrl, folder: folder || 'announcements', busy: false, ratio: opts.ratio || 0, guide: !!opts.guide, outW: opts.outW || HERO_W, outH: opts.outH || HERO_H, onBase64: opts.onBase64 || null, file: file };
         const fw = heroMaxW(); heroCrop.fx = (iw - fw) / 2; heroCrop.fy = (ih - fw / heroRatio()) / 2;
         document.getElementById('hero-crop-zoom').value = 1;
         const btn = document.getElementById('hero-crop-apply');
@@ -15130,6 +15152,41 @@
       setTimeout(() => document.getElementById('hero-media-text-success').style.display = 'none', 3000);
       showToast('Text saved!', 'success');
     } catch(e) { showToast('Error saving.', 'error'); }
+  }
+  // ── IPAD HOME PICTURE ── siteContent/appHome.landscapeImageUrl; empty = the picture built into the app.
+  const APP_PICTURE_BUILTIN = 'images/st-rose-altar-centered.jpg';
+  function showAppPicture(url) { document.getElementById('app-picture-current').src = url || APP_PICTURE_BUILTIN; }
+  async function loadAppPicture() {
+    try {
+      const res = await fs_get('siteContent/appHome');
+      showAppPicture(res && res.fields && res.fields.landscapeImageUrl ? res.fields.landscapeImageUrl.stringValue : '');
+    } catch (e) { showAppPicture(''); }
+  }
+  async function saveAppPicture(url) {
+    await fs_patch_strict('siteContent/appHome', { landscapeImageUrl: { stringValue: url } });
+    showAppPicture(url);
+  }
+  function frameAppPicture(file) {
+    openHeroCropper(file, null, 'hero', { ratio: 1168 / 1350, outW: 1168, outH: 1350, guide: true, onBase64: async function(b64) {
+      const url = await uploadDevFile(b64, 'home-picture.jpg', 'hero', 'image/jpeg');
+      await saveAppPicture(url);
+      showToast('Picture saved.', 'success');
+    } });
+  }
+  function pickAppPicture(input) { const file = input.files[0]; input.value = ''; if (file) frameAppPicture(file); }
+  async function useAppPictureLink() {
+    const link = document.getElementById('app-picture-link').value.trim();
+    if (!/^https:\/\//i.test(link)) { showToast('Paste a picture address that starts with https://', 'error'); return; }
+    try {
+      const res = await fetch(link);
+      const blob = await res.blob();
+      if (!res.ok || !/^image\//.test(blob.type)) throw new Error('not a picture');
+      frameAppPicture(new File([blob], 'website-picture.jpg', { type: blob.type }));
+    } catch (e) { showToast("Couldn't get that picture. Save it to your computer and upload it instead.", 'error'); }
+  }
+  async function resetAppPicture() {
+    try { await saveAppPicture(''); showToast('Back to the built-in picture.', 'success'); }
+    catch (e) { showToast('Error saving.', 'error'); }
   }
   // ── WELCOME SECTION ── (single photo, siteContent/homeWelcome to avoid
   // colliding with siteContent/welcome, which is the app's Welcome Message)
